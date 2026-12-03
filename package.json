@@ -37,6 +37,7 @@
     "typescript-eslint": "^8.46.2"
   },
   "figma-plugin": {
+    "id": "1710311947985255902",
     "editorType": [
       "figma",
       "dev"
