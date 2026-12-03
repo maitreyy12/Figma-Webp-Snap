@@ -1,86 +1,35 @@
-# WebP Generator Plugin for Figma
+# WebP Snap
 
-<a href='https://ko-fi.com/webpgen' target='_blank'><img height='35' style='border:0px;height:46px;' src='https://az743702.vo.msecnd.net/cdn/kofi3.png?v=0' border='0' alt='Buy Me a Coffee at ko-fi.com' />
+![WebP Snap Cover](figma/cover.png)
 
-![Cover](figma/Cover_Art.png)
+A minimalist, dark-friendly Figma plugin to export any selected layer(s) directly to `.webp` with zero clutter.
 
-**_Export WebP files from Figma for Web, Android, and iOS_**
+## Features
 
-### Features
+- **Instant `Enter` Export:** Edit a layer's filename and press `Enter` to download `.webp` immediately.
+- **Mini Mode:** Flip the **Mini** toggle on top to shrink the floating window into a slim single-row bar while you work.
+- **Small Preview + Output Dimensions:** Compact `68×68` transparency checkerboard preview with live pixel dimensions (`width × height px`).
+- **100% Quality & `1x` by Default:** Preserves original layer names and casing out of the box.
+- **Advanced Panel (Collapsed by Default):** Expand **Advanced** whenever you want to adjust Quality (`10–100%`), Resolution scales (`1x`, `2x`, etc.), or Folder Structure (`Flat`, `Web`, `Android`, `iOS`).
+- **Batch ZIP Export:** Selecting multiple layers or multiple scales automatically bundles them cleanly as a `.zip`.
 
-- Export any selected Figma node as WebP
-- Android densities supported: mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi
-- Automatically generates the correct folder structure for Android or Web projects
-- The uplifting feeling of having made the project a little better
+## Local Development Setup
 
-
-### Export Structure
-
-**Android output:**
-
-```
-drawable-mdpi \    1x
-    image.webp
-drawable-hdpi \    1.5x
-    image.webp
-drawable-xhdpi \   2x
-    image.webp
-drawable-xxhdpi \  3x
-    image.webp
-drawable-xxxhdpi \ 4x
+```bash
+npm install
+npm run build
 ```
 
-**Web output:**
+Then in **Figma Desktop**:
+1. Open any design file.
+2. Go to **Plugins → Development → Import plugin from manifest...**
+3. Select `manifest.json` from this repository.
 
-```
-image \
-    image_1x.webp
-    image_1_5x.webp
-    image_2x.webp
-    image_3x.webp
-    image_4x.webp
-```
+## Assets
 
-**iOS (limited WebP support)**
+- `figma/logo.svg` & `figma/icon.png` — `128×128` plugin icon
+- `figma/cover.svg` & `figma/cover.png` — `1920×1080` cover art
 
-Uses Apple's asset catalog convention:
-```
-image \
-    image.webp    1x
-    image@2x.webp 2x
-    image@3x.webp 3x
-```
+## License & Attribution
 
-> [!WARNING]  
-> iOS does not support WebP in asset catalogs natively (as of now), so a small helper is needed.
-
-### SwiftUI: WebP Image Loader
-
-If you want to load WebP images in SwiftUI, add something like this (images must be bundled with your app):
-
-```swift
-extension Image {
-    init?(webp name: String) {
-        // Determine current screen scale (1x / 2x / 3x)
-        let scale = Int(UIScreen.main.scale.rounded())
-        let candidates = [
-            "\(name)@\(scale)x",
-            "\(name)@3x",
-            "\(name)@2x",
-            name
-        ]
-
-        for fileName in candidates {
-            if let url = Bundle.main.url(forResource: fileName, withExtension: "webp"),
-               let data = try? Data(contentsOf: url),
-               let uiImage = UIImage(data: data, scale: CGFloat(scale)) {
-                self = Image(uiImage: uiImage)
-                return
-            }
-        }
-        return nil
-    }
-}
-```
-
-Check out the plugin at [Figma](https://www.figma.com/community/plugin/1181873200384736932).
+Licensed under the [Apache License 2.0](LICENSE). Based on [WebP-Generator-Figma](https://github.com/tobias-schwerdtfeger/WebP-Generator-Figma).
