@@ -1,4 +1,12 @@
 {
+  "name": "webp-snap",
+  "version": "1.0.0",
+  "description": "Minimalist Figma plugin to export layers to WebP with Enter-to-export and Mini mode.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maitreyy12/Webp-Export-Figma-Plugin.git"
+  },
   "scripts": {
     "build": "build-figma-plugin --typecheck --minify",
     "watch": "build-figma-plugin --typecheck --watch",

@@ -1,3 +1,4 @@
+/* Modified from WebP-Generator-Figma (Copyright 2022 Tobias Schwerdtfeger, Apache-2.0) for WebP Snap. */
 export type RenderedImageScale = number;
 
 export interface RenderedImage {

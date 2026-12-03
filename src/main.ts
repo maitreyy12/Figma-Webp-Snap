@@ -1,3 +1,4 @@
+/* Modified from WebP-Generator-Figma (Copyright 2022 Tobias Schwerdtfeger, Apache-2.0) for WebP Snap. */
 import { emit, on, showUI } from "@create-figma-plugin/utilities";
 import { RenderedImageScale, Settings, WindowSize } from "./types";
 import {

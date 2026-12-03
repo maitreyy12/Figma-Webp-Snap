@@ -21,9 +21,12 @@ npm run build
 ```
 
 Then in **Figma Desktop**:
+
 1. Open any design file.
 2. Go to **Plugins → Development → Import plugin from manifest...**
 3. Select `manifest.json` from this repository.
+
+> **Note on the `</>` icon:** Local Figma development plugins always display Figma's `</>` placeholder icon because `manifest.json` does not accept a local icon file. When publishing the plugin in Figma (`•••` → **Publish**), upload `figma/icon.png` (`128×128`) and `figma/cover.png` (`1920×1080`).
 
 ## Assets
 
@@ -32,4 +35,7 @@ Then in **Figma Desktop**:
 
 ## License & Attribution
 
-Licensed under the [Apache License 2.0](LICENSE). Based on [WebP-Generator-Figma](https://github.com/tobias-schwerdtfeger/WebP-Generator-Figma).
+Licensed under the [Apache License 2.0](LICENSE).
+
+- Original work: `Copyright 2022 Tobias Schwerdtfeger` — [WebP-Generator-Figma](https://github.com/tobias-schwerdtfeger/WebP-Generator-Figma)
+- Modified files in this derivative work (`WebP Snap`): `package.json`, `manifest.json`, `README.md`, `src/events.ts`, `src/main.ts`, `src/scaleExport.tsx`, `src/styles.css`, `src/styles.css.d.ts`, `src/types.ts`, `src/ui.tsx`, `src/utils.ts` (each modified source file carries an Apache-2.0 Section 4(b) modification notice).
