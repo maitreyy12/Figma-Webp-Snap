@@ -18,6 +18,7 @@ declare const styles: {
   readonly "notice_wrap": string;
   readonly "plugin_shell": string;
   readonly "quality": string;
+  readonly "quality_disabled": string;
   readonly "quality_input": string;
   readonly "quality_slider": string;
   readonly "reset_btn": string;

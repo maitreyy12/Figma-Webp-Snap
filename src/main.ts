@@ -127,6 +127,7 @@ export default function () {
     const resolvedSettings: Settings = {
       settingsVersion: 2,
       exportQuality: isFreshOrLegacy ? 100 : (saved.exportQuality ?? 100),
+      exportLossless: isFreshOrLegacy ? false : (saved.exportLossless ?? false),
       exportStructure: isFreshOrLegacy ? "flat" : (saved.exportStructure ?? "flat"),
       selectedExportScalesV2: isFreshOrLegacy
         ? [1]

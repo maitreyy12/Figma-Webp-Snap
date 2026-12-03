@@ -18,7 +18,9 @@
   "dependencies": {
     "@create-figma-plugin/ui": "4.0.3",
     "@create-figma-plugin/utilities": "4.0.3",
-    "react": "19.2.0"
+    "@jsquash/webp": "^1.5.0",
+    "react": "19.2.0",
+    "upng-js": "^2.1.0"
   },
   "devDependencies": {
     "@create-figma-plugin/build": "4.0.3",

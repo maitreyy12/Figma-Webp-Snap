@@ -252,6 +252,11 @@
   align-items: center;
 }
 
+.quality_disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 .quality_slider {
   flex: 1;
   min-width: 0;

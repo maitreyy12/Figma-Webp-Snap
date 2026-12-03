@@ -25,5 +25,6 @@ export interface Settings {
   pluginWindowSize: WindowSize;
   exportStructure: "android" | "ios" | "web" | "flat";
   exportQuality: number;
+  exportLossless?: boolean;
   selectedExportScalesV2: SettingsExportScales[];
 }

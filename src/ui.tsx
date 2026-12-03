@@ -43,6 +43,7 @@ import {
 } from "./utils";
 import { EventHandler } from "@create-figma-plugin/ui/lib/types/event-handler";
 import { ScaleExport } from "./scaleExport";
+import { encodePngToWebp } from "./webpEncoder";
 
 const MaxPixelSize = 2e6;
 const STANDARD_WINDOW_WIDTH = 320;
@@ -104,45 +105,11 @@ function downloadFile(data: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function compressImage(data: Uint8Array, quality: number): Promise<Blob> {
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    throw new Error("Couldn't initialize canvas context");
-  }
-
-  const blob = new Blob([new Uint8Array(data)], { type: "image/png" });
-  const objectUrl = URL.createObjectURL(blob);
-  const image = new Image();
-
-  return await new Promise<Blob>((resolve, reject) => {
-    image.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      canvas.width = image.width;
-      canvas.height = image.height;
-      ctx.drawImage(image, 0, 0);
-
-      canvas.toBlob(
-        (webpBlob) => {
-          if (webpBlob) resolve(webpBlob);
-          else reject(new Error("Couldn't encode WebP image"));
-        },
-        "image/webp",
-        quality,
-      );
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error("Couldn't decode rendered PNG preview"));
-    };
-    image.src = objectUrl;
-  });
-}
-
 function Preview(settings: Settings) {
   const [exportStructure, setExportStructure] = useState<Settings["exportStructure"]>(settings.exportStructure);
   const [exportScales, setExportScales] = useState(new Set(settings.selectedExportScalesV2));
   const [exportQuality, setExportQuality] = useState<number>(settings.exportQuality);
+  const [exportLossless, setExportLossless] = useState<boolean>(settings.exportLossless ?? false);
   const [isMini, setIsMini] = useState(false);
   const [isAdvanced, setIsAdvanced] = useState(false);
 
@@ -155,9 +122,10 @@ function Preview(settings: Settings) {
       pluginWindowSize: settings.pluginWindowSize,
       exportStructure: exportStructure,
       exportQuality: exportQuality,
+      exportLossless: exportLossless,
       selectedExportScalesV2: Array.from(exportScales),
     });
-  }, [exportStructure, exportScales, exportQuality, settings.pluginWindowSize]);
+  }, [exportStructure, exportScales, exportQuality, exportLossless, settings.pluginWindowSize]);
 
   const [showExportWarning, setShowExportWarning] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -232,12 +200,11 @@ function Preview(settings: Settings) {
       function (nodes: { name: string; images: RenderedImage[] }[]) {
         void (async () => {
           try {
-            const quality = exportQuality / 100.0;
             const exportBaseName = sanitizeFileName(pendingExportNameRef.current || fileName);
 
             if (nodes.length === 1 && nodes[0].images.length === 1) {
               const outputName = ensureFileExtension(exportBaseName, ".webp");
-              const webp = await compressImage(nodes[0].images[0].image, quality);
+              const webp = await encodePngToWebp(nodes[0].images[0].image, exportQuality, exportLossless);
               downloadFile(webp, outputName);
               setSavedStatus(`Saved ${outputName}`);
             } else {
@@ -247,7 +214,7 @@ function Preview(settings: Settings) {
               for (const node of nodes) {
                 const webps = await Promise.all(
                   node.images.map(async (img) => {
-                    const webp = await compressImage(img.image, quality);
+                    const webp = await encodePngToWebp(img.image, exportQuality, exportLossless);
                     return {
                       data: webp,
                       scale: img.scale,
@@ -325,10 +292,11 @@ function Preview(settings: Settings) {
     return `${selectedNodes.length} layers · ZIP`;
   })();
 
+  const qualityLabel = exportLossless ? "Lossless" : `${exportQuality}%`;
   const advancedHint =
     exportStructure === "flat"
-      ? `${exportQuality}% · ${scaleSummary}`
-      : `${exportQuality}% · ${scaleSummary} · ${STRUCTURE_LABELS[exportStructure]}`;
+      ? `${qualityLabel} · ${scaleSummary}`
+      : `${qualityLabel} · ${scaleSummary} · ${STRUCTURE_LABELS[exportStructure]}`;
 
   const folderStructureOptions: SegmentedControlOption[] = [
     { children: "Flat", value: "flat" },
@@ -436,7 +404,7 @@ function Preview(settings: Settings) {
             <div className={styles.advanced_body}>
               <Section
                 action={
-                  exportQuality !== 100 ? (
+                  !exportLossless && exportQuality !== 100 ? (
                     <button className={styles.reset_btn} onClick={() => setExportQuality(100)} type="button">
                       Reset 100%
                     </button>
@@ -444,9 +412,10 @@ function Preview(settings: Settings) {
                 }
                 heading="Quality"
               >
-                <div className={styles.quality}>
+                <div className={exportLossless ? `${styles.quality} ${styles.quality_disabled}` : styles.quality}>
                   <div className={styles.quality_slider}>
                     <QualitySlider
+                      disabled={exportLossless}
                       maximum={100}
                       minimum={10}
                       onChange={(value) => setExportQuality(value)}
@@ -456,6 +425,7 @@ function Preview(settings: Settings) {
                   </div>
                   <div className={styles.quality_input}>
                     <TextboxNumeric
+                      disabled={exportLossless}
                       integer
                       maximum={100}
                       minimum={1}
@@ -470,6 +440,9 @@ function Preview(settings: Settings) {
                     />
                   </div>
                 </div>
+                <Toggle onValueChange={setExportLossless} value={exportLossless}>
+                  <Text>Lossless (exact pixels)</Text>
+                </Toggle>
               </Section>
 
               <Divider />
@@ -538,6 +511,7 @@ function Preview(settings: Settings) {
 }
 
 interface QualitySliderProps {
+  disabled?: boolean;
   minimum: number;
   maximum: number;
   step: number;
@@ -548,7 +522,7 @@ interface QualitySliderProps {
 /**
  * Percentage-driven range slider that stays visually aligned across dynamic window resizes.
  */
-const QualitySlider = ({ minimum, maximum, step, value, onChange }: QualitySliderProps) => {
+const QualitySlider = ({ disabled = false, minimum, maximum, step, value, onChange }: QualitySliderProps) => {
   const clamped = Math.min(maximum, Math.max(minimum, value));
   const ratio = (clamped - minimum) / (maximum - minimum);
   const percent = ratio * 100;
@@ -559,6 +533,7 @@ const QualitySlider = ({ minimum, maximum, step, value, onChange }: QualitySlide
     <label className={styles.slider_root}>
       <input
         type="range"
+        disabled={disabled}
         min={minimum}
         max={maximum}
         step={step}
