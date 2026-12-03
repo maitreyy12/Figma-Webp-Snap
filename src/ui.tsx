@@ -9,7 +9,6 @@ import {
   IconFrame24,
   IconPlus24,
   IconWarningSmall24,
-  RangeSlider,
   render,
   SegmentedControl,
   SegmentedControlOption,
@@ -445,21 +444,30 @@ function Preview(settings: Settings) {
                 heading="Quality"
               >
                 <div className={styles.quality}>
-                  <RangeSlider
-                    minimum={10}
-                    maximum={100}
-                    increment={5}
-                    onNumericValueInput={(value) => (value ? setExportQuality(value) : null)}
-                    value={exportQuality.toString()}
-                  />
-                  <TextboxNumeric
-                    integer
-                    minimum={10}
-                    maximum={100}
-                    onNumericValueInput={(value) => (value ? setExportQuality(value) : null)}
-                    suffix="%"
-                    value={`${exportQuality}%`}
-                  />
+                  <div className={styles.quality_slider}>
+                    <QualitySlider
+                      maximum={100}
+                      minimum={10}
+                      onChange={(value) => setExportQuality(value)}
+                      step={1}
+                      value={exportQuality}
+                    />
+                  </div>
+                  <div className={styles.quality_input}>
+                    <TextboxNumeric
+                      integer
+                      maximum={100}
+                      minimum={1}
+                      onNumericValueInput={(value) => {
+                        if (value !== null) {
+                          setExportQuality(Math.min(100, Math.max(10, value)));
+                        }
+                      }}
+                      suffix="%"
+                      validateOnBlur={(value) => (value === null ? 100 : Math.min(100, Math.max(10, value)))}
+                      value={`${exportQuality}%`}
+                    />
+                  </div>
                 </div>
               </Section>
 
@@ -527,6 +535,46 @@ function Preview(settings: Settings) {
     </div>
   );
 }
+
+interface QualitySliderProps {
+  minimum: number;
+  maximum: number;
+  step: number;
+  value: number;
+  onChange: (value: number) => void;
+}
+
+/**
+ * Percentage-driven range slider that stays visually aligned across dynamic window resizes.
+ */
+const QualitySlider = ({ minimum, maximum, step, value, onChange }: QualitySliderProps) => {
+  const clamped = Math.min(maximum, Math.max(minimum, value));
+  const ratio = (clamped - minimum) / (maximum - minimum);
+  const percent = ratio * 100;
+  const fillWidth = `calc(${percent}% + ${8 - ratio * 8}px)`;
+  const thumbLeft = `calc(${percent}% - ${ratio * 16}px)`;
+
+  return (
+    <label className={styles.slider_root}>
+      <input
+        type="range"
+        min={minimum}
+        max={maximum}
+        step={step}
+        value={clamped}
+        className={styles.slider_native}
+        onInput={(event) => {
+          const parsed = parseInt(event.currentTarget.value, 10);
+          if (!Number.isNaN(parsed)) onChange(parsed);
+        }}
+      />
+      <div className={styles.slider_track}>
+        <div className={styles.slider_fill} style={{ width: fillWidth }} />
+      </div>
+      <div className={styles.slider_thumb} style={{ left: thumbLeft }} />
+    </label>
+  );
+};
 
 interface SectionProps {
   heading: string;

@@ -18,9 +18,16 @@ declare const styles: {
   readonly "notice_wrap": string;
   readonly "plugin_shell": string;
   readonly "quality": string;
+  readonly "quality_input": string;
+  readonly "quality_slider": string;
   readonly "reset_btn": string;
   readonly "row": string;
   readonly "section_block": string;
+  readonly "slider_fill": string;
+  readonly "slider_native": string;
+  readonly "slider_root": string;
+  readonly "slider_thumb": string;
+  readonly "slider_track": string;
   readonly "status_dot": string;
   readonly "structure": string;
   readonly "thumb_badge": string;

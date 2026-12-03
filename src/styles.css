@@ -251,10 +251,65 @@
   align-items: center;
 }
 
-.quality > div:nth-child(1) {
-  flex-basis: 70%;
+.quality_slider {
+  flex: 1;
+  min-width: 0;
 }
 
-.quality > div:nth-child(2) {
-  flex-basis: 30%;
+.quality_input {
+  width: 60px;
+  flex-shrink: 0;
+}
+
+.slider_root {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 16px;
+}
+
+.slider_track {
+  position: relative;
+  width: 100%;
+  height: 16px;
+  overflow: hidden;
+  border: 1px solid var(--figma-color-border);
+  border-radius: 8px;
+  background-color: var(--figma-color-bg-secondary);
+}
+
+.slider_fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background-color: var(--figma-color-bg-brand);
+  pointer-events: none;
+}
+
+.slider_thumb {
+  position: absolute;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--figma-color-icon-onbrand);
+  border-radius: 8px;
+  background-color: var(--figma-color-bg-brand);
+  box-shadow: var(--box-shadow-range-slider);
+  pointer-events: none;
+}
+
+.slider_native {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.slider_native:focus-visible ~ .slider_thumb {
+  outline: 1px solid var(--figma-color-border-selected);
 }
