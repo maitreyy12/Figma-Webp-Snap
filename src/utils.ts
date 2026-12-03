@@ -1,4 +1,4 @@
-import { RenderedImageScale, SettingsNamingConvention } from "./types";
+import { RenderedImageScale } from "./types";
 
 export function fileNameAndroid(scale: RenderedImageScale, name: string): string | undefined {
   let suffix;
@@ -42,6 +42,9 @@ export function fileNameWeb(scale: RenderedImageScale, name: string, replacement
     case 4:
       suffix = "4x";
       break;
+    default:
+      suffix = `${scale.toString().replace(".", "_")}x`;
+      break;
   }
   return `${name}/${name}${replacement}${suffix}`;
 }
@@ -69,15 +72,19 @@ export function fileNameIos(scale: RenderedImageScale, name: string): string | u
   return `${name}/${name}${suffix}`;
 }
 
-export function convertFileName(name: string, convention: SettingsNamingConvention): string {
-  let newName = name;
-  if (convention.transform !== "no-transform") {
-    const regexName = /[^a-zA-Z0-9]+/g;
-    newName = newName.replace(regexName, convention.replacement);
-  }
-  if (convention.transform === "lowercase") {
-    newName = newName.toLowerCase();
-  }
-  // let's limit the file name here; otherwise it might happen that the zip is unpackable
-  return newName.slice(0, 200);
+/**
+ * Preserves the layer's original name/casing while keeping zip entry paths safe.
+ */
+export function sanitizeFileName(name: string): string {
+  return name.trim().replace(/^\/+/, "").slice(0, 200);
+}
+
+/**
+ * Ensures the exported filename ends with the requested extension (e.g. `.webp` or `.zip`).
+ */
+export function ensureFileExtension(name: string, extension: string): string {
+  const trimmed = name.trim();
+  const baseName = trimmed.length > 0 ? trimmed : "export";
+  const normalizedExt = extension.startsWith(".") ? extension : `.${extension}`;
+  return baseName.toLowerCase().endsWith(normalizedExt.toLowerCase()) ? baseName : `${baseName}${normalizedExt}`;
 }

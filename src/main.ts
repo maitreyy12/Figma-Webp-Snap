@@ -1,6 +1,14 @@
 import { emit, on, showUI } from "@create-figma-plugin/utilities";
-import { RenderedImageScale, Settings, SettingsNamingConvention, SettingsOld, WindowSize } from "./types";
-import { RenderRequestHandler, RenderResultHandler, Resize, SaveSettings, SelectionChanged } from "./events";
+import { RenderedImageScale, Settings, WindowSize } from "./types";
+import {
+  RenderErrorHandler,
+  RenderRequestHandler,
+  RenderResultHandler,
+  Resize,
+  SaveSettings,
+  SelectionChanged,
+  UiReady,
+} from "./events";
 
 function exportSize(type: "SCALE" | "HEIGHT", value: number): ExportSettings {
   return {
@@ -15,146 +23,118 @@ function exportSize(type: "SCALE" | "HEIGHT", value: number): ExportSettings {
 
 let selectedNodeIds = new Map<string, number>();
 
+/**
+ * Exports selection previews and metadata to the plugin UI.
+ */
+async function syncSelection(): Promise<void> {
+  const selection = figma.currentPage.selection;
+  if (selection.length === 0) {
+    selectedNodeIds = new Map();
+    emit<SelectionChanged>("SELECTION_CHANGED", 0, [], []);
+    return;
+  }
+
+  const now = Date.now();
+  const nodesWithSelectionHistory = selection
+    .map((node, index) => {
+      const tm = selectedNodeIds.get(node.id) ?? now + index;
+      return { node, tm };
+    })
+    .sort((a, b) => b.tm - a.tm);
+
+  const previewImages = await Promise.all(
+    nodesWithSelectionHistory.slice(0, 1).map(async ({ node }) => {
+      return await node.exportAsync(exportSize("HEIGHT", 150));
+    }),
+  );
+
+  const totalPixelSize = selection.reduce((previousValue, currentValue) => {
+    const size = previousValue + Math.floor(currentValue.width) * Math.floor(currentValue.height);
+    // Avoid integer overflow when summing dimensions of huge selections.
+    return Number.isSafeInteger(size) ? size : Number.MAX_SAFE_INTEGER;
+  }, 0);
+
+  const nodes = selection.map((node) => ({
+    id: node.id,
+    name: node.name,
+    width: Math.round(node.width),
+    height: Math.round(node.height),
+  }));
+  selectedNodeIds = new Map(nodesWithSelectionHistory.map(({ node, tm }) => [node.id, tm]));
+
+  emit<SelectionChanged>("SELECTION_CHANGED", totalPixelSize, nodes, previewImages);
+}
+
 export default function () {
   on<Resize>("RESIZE", (size: WindowSize) => {
     figma.ui.resize(size.w, size.h);
   });
+
+  on<UiReady>("UI_READY", () => {
+    void syncSelection().catch((reason: unknown) => {
+      console.error("Failed to sync initial selection", reason);
+    });
+  });
+
   on<RenderRequestHandler>("RENDER_REQUEST", (scales: RenderedImageScale[]) => {
-    if (figma.currentPage.selection.length > 0) {
-      Promise.all(
-        figma.currentPage.selection.map(async (node) => {
-          const images = await Promise.all(
-            scales.map(async (s) => {
-              const img = await node.exportAsync(exportSize("SCALE", s));
-              return {
-                scale: s,
-                image: img,
-              };
-            }),
-          );
-          return {
-            name: node.name,
-            images: images,
-          };
-        }),
-      )
-        .then((result) => {
-          emit<RenderResultHandler>("RENDER_RESULT", result);
-        })
-        .catch((reason) => {
-          console.error("Error while rendering images", reason);
-        });
-    } else {
+    const selection = figma.currentPage.selection;
+    if (selection.length === 0) {
       emit<SelectionChanged>("SELECTION_CHANGED", 0, [], []);
+      return;
     }
+
+    Promise.all(
+      selection.map(async (node) => {
+        const images = await Promise.all(
+          scales.map(async (s) => {
+            const img = await node.exportAsync(exportSize("SCALE", s));
+            return {
+              scale: s,
+              image: img,
+            };
+          }),
+        );
+        return {
+          name: node.name,
+          images: images,
+        };
+      }),
+    )
+      .then((result) => {
+        emit<RenderResultHandler>("RENDER_RESULT", result);
+      })
+      .catch((reason: unknown) => {
+        console.error("Error while rendering images", reason);
+        const message = reason instanceof Error ? reason.message : "Failed to export selection.";
+        emit<RenderErrorHandler>("RENDER_ERROR", message);
+      });
   });
 
   on<SaveSettings>("SAVE_SETTINGS", (settings) => {
     void figma.clientStorage.setAsync("settings", settings);
   });
 
-  figma.on("selectionchange", async () => {
-    if (figma.currentPage.selection.length > 0) {
-      const css = await figma.currentPage.selection[0].getCSSAsync();
-      console.log(css);
-      const g = figma.currentPage.selection[0];
-      console.log(g);
-      console.log(await figma.variables.getLocalVariablesAsync("FLOAT"));
-      if (g.type === "FRAME") {
-        console.log(g.inferredAutoLayout?.layoutWrap);
-
-        if (typeof g.fillStyleId === "string") {
-          console.log(await figma.getStyleByIdAsync(g.fillStyleId));
-        }
-      }
-
-      const now = Date.now();
-      const nodesWithSelectionHistory = figma.currentPage.selection
-        .map((node, index) => {
-          const tm = selectedNodeIds.get(node.id) ?? now + index;
-          return { node, tm };
-        })
-        .sort((a, b) => b.tm - a.tm);
-
-      const previewImages = await Promise.all(
-        nodesWithSelectionHistory.slice(0, 3).map(async ({ node }) => {
-          return await node.exportAsync(exportSize("HEIGHT", 150));
-        }),
-      );
-
-      const totalPixelSize = figma.currentPage.selection.reduce((previousValue, currentValue) => {
-        const size = previousValue + Math.floor(currentValue.width) * Math.floor(currentValue.height);
-        // let's not have silly bugs in the future and eliminate this edge case here
-        return Number.isSafeInteger(size) ? size : Number.MAX_SAFE_INTEGER;
-      }, 0);
-
-      const nodes = figma.currentPage.selection.map((node) => {
-        return { id: node.id, name: node.name };
-      });
-
-      selectedNodeIds = new Map(nodesWithSelectionHistory.map(({ node, tm }) => [node.id, tm]));
-
-      emit<SelectionChanged>("SELECTION_CHANGED", totalPixelSize, nodes, previewImages);
-    } else {
-      selectedNodeIds = new Map();
-
-      emit<SelectionChanged>("SELECTION_CHANGED", 0, [], []);
-    }
+  figma.on("selectionchange", () => {
+    void syncSelection().catch((reason: unknown) => {
+      console.error("Error while syncing selection", reason);
+    });
   });
 
-  // figma.clientStorage.deleteAsync("settings")
-  //
-  // return;
-
   // eslint-disable-next-line @typescript-eslint/no-floating-promises
-  figma.clientStorage.getAsync("settings").then((settings: Partial<Settings & SettingsOld> | undefined) => {
-    // never had the plugin before
-    settings ??= {};
-    // V0
-    if (!("useAndroidExport" in settings)) {
-      settings.useAndroidExport = false;
-    }
-    // V1
-    if (!("selectedExportScales" in settings)) {
-      // if android export is selected, preselect 1.5 scale
-      const androidScale15 = settings.useAndroidExport ?? false;
-      settings.selectedExportScales = [
-        [1, true],
-        [1.5, androidScale15],
-        [2, true],
-        [3, true],
-        [4, true],
-      ];
-    }
-    // V2
-    if (!("useOptimizedSize" in settings)) {
-      settings.useOptimizedSize = true;
-    }
-    // V3
-    if (!("namingConvention" in settings)) {
-      settings.namingConvention = {
-        transform: "lowercase",
-        replacement: "_",
-      } as SettingsNamingConvention;
-    }
-    // V4
-    if (!("exportQuality" in settings)) {
-      settings.exportQuality = settings.useOptimizedSize ? 90 : 100;
-    }
-    // V5
-    if (!("exportStructure" in settings)) {
-      settings.exportStructure = settings.useAndroidExport ? "android" : "web";
-    }
-    if (!("selectedExportScalesV2" in settings)) {
-      const oldScales = settings.selectedExportScales ?? [];
-      settings.selectedExportScalesV2 = oldScales.filter(([, enabled]) => enabled).map(([scale]) => scale);
-    }
-    if (!("pluginWindowSize" in settings)) {
-      settings.pluginWindowSize = {
-        w: 320,
-        h: 680,
-      };
-    }
-    showUI({ width: settings.pluginWindowSize?.w ?? 320, height: settings.pluginWindowSize?.h ?? 680 }, settings);
+  figma.clientStorage.getAsync("settings").then((saved: Partial<Settings> | undefined) => {
+    const isFreshOrLegacy = !saved || (saved.settingsVersion ?? 0) < 2;
+    const resolvedSettings: Settings = {
+      settingsVersion: 2,
+      exportQuality: isFreshOrLegacy ? 100 : (saved.exportQuality ?? 100),
+      exportStructure: isFreshOrLegacy ? "flat" : (saved.exportStructure ?? "flat"),
+      selectedExportScalesV2: isFreshOrLegacy
+        ? [1]
+        : saved.selectedExportScalesV2?.length
+          ? saved.selectedExportScalesV2
+          : [1],
+      pluginWindowSize: { w: 320, h: 158 },
+    };
+
+    showUI({ width: 320, height: 158 }, { ...resolvedSettings });
   });
 }

@@ -14,6 +14,7 @@ import styles from "./styles.css";
 interface ScaleExportProps {
   defaultValue: number;
   structure: Settings["exportStructure"];
+  canRemove?: boolean;
   onClickRemove: EventHandler.onClick<HTMLButtonElement>;
   onValueChange: (v: number) => boolean;
 }
@@ -39,7 +40,13 @@ const InvertedMappingValues = new Map(
     .map(([key, value]) => [value, key]),
 );
 
-export const ScaleExport = ({ defaultValue, structure, onClickRemove, onValueChange }: ScaleExportProps) => {
+export const ScaleExport = ({
+  defaultValue,
+  structure,
+  canRemove = true,
+  onClickRemove,
+  onValueChange,
+}: ScaleExportProps) => {
   const [draftValue, setDraftValue] = useState<string>(`${defaultValue}x`);
   const [value, setValue] = useState<string>(`${defaultValue}x`);
 
@@ -135,7 +142,7 @@ export const ScaleExport = ({ defaultValue, structure, onClickRemove, onValueCha
           title={isUnsupported ? `Scale not supported on ${platformName}; will be ignored` : undefined}
         />
       </div>
-      <IconButton onClick={onClickRemove}>
+      <IconButton disabled={!canRemove} onClick={onClickRemove}>
         <IconMinus24 />
       </IconButton>
     </div>

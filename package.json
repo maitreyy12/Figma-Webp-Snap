@@ -33,8 +33,7 @@
     ],
     "documentAccess": "dynamic-page",
     "containsWidget": false,
-    "id": "1181873200384736932",
-    "name": "WebP Exporter",
+    "name": "WebP Quick Exporter",
     "main": "src/main.ts",
     "ui": "src/ui.tsx"
   }

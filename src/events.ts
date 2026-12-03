@@ -25,3 +25,13 @@ export interface SaveSettings extends EventHandler {
   name: "SAVE_SETTINGS";
   handler: (settings: Settings) => void;
 }
+
+export interface UiReady extends EventHandler {
+  name: "UI_READY";
+  handler: () => void;
+}
+
+export interface RenderErrorHandler extends EventHandler {
+  name: "RENDER_ERROR";
+  handler: (message: string) => void;
+}

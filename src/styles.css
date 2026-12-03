@@ -1,55 +1,231 @@
-.main {
-  overflow-y: scroll;
-  overflow-x: hidden;
-  height: 100%;
+.plugin_shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--figma-color-bg);
 }
 
-.preview_stack {
-  height: 150px;
-  max-width: 256px;
+.header_bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 12px;
+  background-color: var(--figma-color-bg);
+  border-bottom: 1px solid var(--figma-color-border);
+  overflow: hidden;
+}
+
+.header_status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.status_dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background-color: var(--figma-color-icon-tertiary);
+}
+
+.status_dot[data-state="ready"] {
+  background-color: var(--figma-color-bg-brand);
+}
+
+.status_dot[data-state="saved"] {
+  background-color: var(--figma-color-bg-success);
+}
+
+.header_meta {
+  font-size: var(--font-size-11);
+  color: var(--figma-color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.header_saved {
+  font-size: var(--font-size-11);
+  color: var(--figma-color-text-success);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.toggle_wrap {
+  flex-shrink: 0;
+}
+
+.main_row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+}
+
+.thumb_wrap {
   position: relative;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
 }
 
-.preview:nth-child(1) {
-  transform: translate(-50%, -50%);
-  z-index: 0;
-}
-
-.preview:nth-child(2) {
-  transform: translate(-50%, -50%) rotate(-16deg);
-  z-index: 1;
-}
-
-.preview:nth-child(3) {
-  transform: translate(-50%, -50%) rotate(12deg);
-  z-index: 2;
-}
-
-.preview {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  height: 150px;
-  width: 150px;
-  max-width: 256px;
+.thumb_image {
+  width: 68px;
+  height: 68px;
+  border-radius: 6px;
   object-fit: contain;
-  background: rgba(245, 245, 245, 0.6);
-  border-radius: 16px;
-  backdrop-filter: blur(2px);
-  border-width: 1px;
-  border-color: lightgrey;
+  border: 1px solid var(--figma-color-border);
+  background-color: var(--figma-color-bg-secondary);
+  background-image:
+    linear-gradient(45deg, rgba(128, 128, 128, 0.1) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(128, 128, 128, 0.1) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(128, 128, 128, 0.1) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(128, 128, 128, 0.1) 75%);
+  background-size: 12px 12px;
+  background-position:
+    0 0,
+    0 6px,
+    6px -6px,
+    -6px 0;
 }
 
-.preview_no_selection {
-  border: dotted lightgrey;
-  border-radius: 16px;
-  height: 150px;
-  width: 150px;
+.thumb_empty {
+  width: 68px;
+  height: 68px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
+  background-color: var(--figma-color-bg-secondary);
+  border: 1px dashed var(--figma-color-border);
+  color: var(--figma-color-icon-secondary);
+}
+
+.thumb_badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background-color: var(--figma-color-bg-brand);
+  color: var(--figma-color-text-onbrand);
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  line-height: 14px;
+}
+
+.controls_col {
+  flex: 1;
+  min-width: 0;
+  height: 68px;
+  display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mini_row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 10px;
+}
+
+.mini_input {
+  flex: 1;
+  min-width: 0;
+}
+
+.mini_btn {
+  flex-shrink: 0;
+}
+
+.multi_pill {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: var(--border-radius-2);
+  background-color: var(--figma-color-bg-secondary);
+  border: 1px solid var(--figma-color-border);
+  color: var(--figma-color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notice_wrap {
+  padding: 0 12px 10px;
+}
+
+.inline_error {
+  padding: 0 12px 10px;
+  color: var(--figma-color-text-danger);
+  font-size: var(--font-size-11);
+  line-height: 14px;
+}
+
+.advanced_toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px 12px;
+  border-top: 1px solid var(--figma-color-border);
+  color: var(--figma-color-text);
+  cursor: pointer;
+}
+
+.advanced_toggle:hover {
+  background-color: var(--figma-color-bg-hover);
+}
+
+.advanced_label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: var(--font-weight-bold);
+}
+
+.advanced_hint {
+  color: var(--figma-color-text-secondary);
+  font-size: var(--font-size-11);
+}
+
+.advanced_body {
+  border-top: 1px solid var(--figma-color-border);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.section_block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reset_btn {
+  font-size: var(--font-size-11);
+  color: var(--figma-color-text-brand);
+  cursor: pointer;
+}
+
+.reset_btn:hover {
+  text-decoration: underline;
 }
 
 .column {
@@ -63,33 +239,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-}
-
-.scale_export_item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-}
-
-.scale_export_item_icon {
-  flex-grow: 1;
-}
-
-.scale_export_item_icon[data-unchecked="true"] {
-  color: var(--figma-color-icon-disabled);
-}
-
-.naming {
-  display: flex;
-  gap: 8px;
-}
-
-.naming > div:nth-child(1) {
-  flex-basis: 70%;
-}
-
-.naming > div:nth-child(2) {
-  flex-basis: 30%;
 }
 
 .structure label {
@@ -108,26 +257,4 @@
 
 .quality > div:nth-child(2) {
   flex-basis: 30%;
-}
-
-.resize_handle {
-  display: block;
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 16px;
-  height: 16px;
-  cursor: se-resize;
-}
-
-#donate {
-  display: flex;
-  align-items: center;
-  width: fit-content;
-  margin-left: auto;
-}
-
-#donate > img {
-  height: 24px;
-  padding-right: 8px;
 }
