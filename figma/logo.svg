@@ -1,42 +1,73 @@
 <svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="bg" x1="16" y1="4" x2="112" y2="124" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#34343A" />
-      <stop offset="100%" stop-color="#1F1F22" />
+    <linearGradient id="bg" x1="14" y1="6" x2="114" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#27272E" />
+      <stop offset="100%" stop-color="#121216" />
     </linearGradient>
-    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(64 30) rotate(90) scale(54 60)">
-      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.32" />
-      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0" />
+    <radialGradient id="aura" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(94 34) rotate(130) scale(78 78)">
+      <stop offset="0%" stop-color="#0D99FF" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#0D99FF" stop-opacity="0" />
     </radialGradient>
-    <linearGradient id="arrow" x1="64" y1="22" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#60A5FA" />
-      <stop offset="100%" stop-color="#3B82F6" />
+    <linearGradient id="cardGrad" x1="36" y1="42" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="45%" stop-color="#0D99FF" />
+      <stop offset="100%" stop-color="#2563EB" />
     </linearGradient>
-    <clipPath id="frameInner">
-      <rect x="29" y="47" width="70" height="46" rx="7" />
+    <linearGradient id="boltGrad" x1="92" y1="19" x2="92" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#DBEAFE" />
+    </linearGradient>
+    <pattern id="checker" x="0" y="0" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#FFFFFF" fill-opacity="0.14" />
+      <rect x="6" y="6" width="6" height="6" fill="#FFFFFF" fill-opacity="0.14" />
+    </pattern>
+    <clipPath id="backClip">
+      <rect x="23" y="31" width="56" height="56" rx="13" />
     </clipPath>
+    <clipPath id="frontClip">
+      <rect x="37" y="43" width="62" height="62" rx="14" />
+    </clipPath>
+    <filter id="cardShadow" x="25" y="35" width="86" height="86" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="-2" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
   </defs>
 
-  <!-- Charcoal squircle base -->
+  <!-- Squircle base -->
   <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)" />
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#glow)" />
-  <rect x="5" y="5" width="118" height="118" rx="27" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2" />
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#aura)" />
+  <rect x="5" y="5" width="118" height="118" rx="27" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="2" />
 
-  <!-- Transparency checker hint -->
-  <g clip-path="url(#frameInner)" opacity="0.22">
-    <rect x="73" y="67" width="8" height="8" fill="#FFFFFF" />
-    <rect x="89" y="67" width="8" height="8" fill="#FFFFFF" />
-    <rect x="81" y="75" width="8" height="8" fill="#FFFFFF" />
-    <rect x="73" y="83" width="8" height="8" fill="#FFFFFF" />
-    <rect x="89" y="83" width="8" height="8" fill="#FFFFFF" />
+  <!-- Back transparent PNG layer -->
+  <g clip-path="url(#backClip)">
+    <rect x="23" y="31" width="56" height="56" fill="#1E1E24" />
+    <rect x="23" y="31" width="56" height="56" fill="url(#checker)" />
+  </g>
+  <rect x="24" y="32" width="54" height="54" rx="12" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2" />
+
+  <!-- Front crisp WebP image card -->
+  <g filter="url(#cardShadow)">
+    <g clip-path="url(#frontClip)">
+      <rect x="37" y="43" width="62" height="62" fill="url(#cardGrad)" />
+      <circle cx="54" cy="62" r="6.5" fill="#FFFFFF" fill-opacity="0.92" />
+      <path d="M37 93L54 76L68 88L80 75L99 93V105H37V93Z" fill="#0F172A" fill-opacity="0.28" />
+      <path d="M37 97L56 80L69 91L83 78L99 95V105H37V97Z" fill="#FFFFFF" fill-opacity="0.92" />
+    </g>
+    <rect x="37.75" y="43.75" width="60.5" height="60.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5" />
   </g>
 
-  <!-- Open-top image frame -->
+  <!-- Snap bolt cutout + crisp angled lightning -->
   <path
-    d="M44 44H36C30.4772 44 26 48.4772 26 54V86C26 91.5228 30.4772 96 36 96H92C97.5228 96 102 91.5228 102 86V54C102 48.4772 97.5228 44 92 44H84"
-    stroke="#F5F5F6" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
-
-  <!-- Export arrow -->
-  <path d="M64 62V24" stroke="url(#arrow)" stroke-width="7" stroke-linecap="round" />
-  <path d="M50 38L64 24L78 38" stroke="url(#arrow)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+    d="M96 19L81 36H90L87 51L103 33H93L96 19Z"
+    fill="#18181D"
+    stroke="#18181D"
+    stroke-width="6.5"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M96 19L81 36H90L87 51L103 33H93L96 19Z"
+    fill="url(#boltGrad)"
+    stroke="#FFFFFF"
+    stroke-width="1.2"
+    stroke-linejoin="round"
+  />
 </svg>
