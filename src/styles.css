@@ -139,7 +139,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px 10px;
+  padding: 8px 8px 8px 12px;
 }
 
 .mini_input {
@@ -318,4 +318,23 @@
 
 .slider_native:focus-visible ~ .slider_thumb {
   outline: 1px solid var(--figma-color-border-selected);
+}
+
+.mini_expand {
+  flex-shrink: 0;
+}
+
+.mini_status {
+  padding: 0 12px 8px;
+  font-size: var(--font-size-11);
+  color: var(--figma-color-text-success);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quality_note {
+  color: var(--figma-color-text-secondary);
+  font-size: var(--font-size-11);
 }

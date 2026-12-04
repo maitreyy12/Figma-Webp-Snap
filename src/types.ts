@@ -1,6 +1,10 @@
 /* Modified from WebP-Generator-Figma (Copyright 2022 Tobias Schwerdtfeger, Apache-2.0) for WebP Snap. */
 export type RenderedImageScale = number;
 
+export const SETTINGS_VERSION = 3;
+export const DEFAULT_QUALITY = 85;
+export const HIGH_QUALITY = 95;
+
 export interface RenderedImage {
   scale: RenderedImageScale;
   image: Uint8Array;

@@ -7,6 +7,7 @@ import {
   IconButton,
   IconChevronDown16,
   IconChevronRight16,
+  IconExpand24,
   IconFrame24,
   IconPlus24,
   IconWarningSmall24,
@@ -21,7 +22,15 @@ import {
 import { ComponentChildren, h } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { emit, on } from "@create-figma-plugin/utilities";
-import { RenderedImage, RenderedImageScale, SelectedNode, Settings } from "./types";
+import {
+  DEFAULT_QUALITY,
+  HIGH_QUALITY,
+  RenderedImage,
+  RenderedImageScale,
+  SelectedNode,
+  Settings,
+  SETTINGS_VERSION,
+} from "./types";
 import JSZip from "jszip";
 import styles from "./styles.css";
 import {
@@ -47,9 +56,23 @@ import { encodePngToWebp } from "./webpEncoder";
 
 const MaxPixelSize = 2e6;
 const STANDARD_WINDOW_WIDTH = 320;
-const MINI_WINDOW_WIDTH = 276;
+const MINI_WINDOW_WIDTH = 240;
 const MAX_WINDOW_HEIGHT = 560;
-const MIN_WINDOW_HEIGHT = 76;
+const MIN_WINDOW_HEIGHT = 44;
+
+type QualityPreset = "web" | "high" | "lossless";
+
+const PRESET_LABELS: Record<QualityPreset, string> = {
+  web: "Web 85%",
+  high: "High 95%",
+  lossless: "Lossless",
+};
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 const STRUCTURE_LABELS: Record<Settings["exportStructure"], string> = {
   flat: "Flat",
@@ -92,10 +115,6 @@ function zipFiles(
   return zip;
 }
 
-async function downloadZip(zip: JSZip, name: string) {
-  downloadFile(await zip.generateAsync({ type: "blob" }), name);
-}
-
 function downloadFile(data: Blob, name: string) {
   const url = URL.createObjectURL(data);
   const link = document.createElement("a");
@@ -118,7 +137,7 @@ function Preview(settings: Settings) {
 
   useEffect(() => {
     emit<SaveSettings>("SAVE_SETTINGS", {
-      settingsVersion: 2,
+      settingsVersion: SETTINGS_VERSION,
       pluginWindowSize: settings.pluginWindowSize,
       exportStructure: exportStructure,
       exportQuality: exportQuality,
@@ -206,7 +225,7 @@ function Preview(settings: Settings) {
               const outputName = ensureFileExtension(exportBaseName, ".webp");
               const webp = await encodePngToWebp(nodes[0].images[0].image, exportQuality, exportLossless);
               downloadFile(webp, outputName);
-              setSavedStatus(`Saved ${outputName}`);
+              setSavedStatus(`Saved ${outputName} · ${formatBytes(webp.size)}`);
             } else {
               const zip = new JSZip();
               const usedNames = new Map<string, number>();
@@ -230,8 +249,9 @@ function Preview(settings: Settings) {
               const zipBaseName =
                 nodes.length === 1 ? exportBaseName : `export_${new Date().toISOString().replace(".", "-")}`;
               const outputName = ensureFileExtension(zipBaseName, ".zip");
-              await downloadZip(zip, outputName);
-              setSavedStatus(`Saved ${outputName}`);
+              const zipBlob = await zip.generateAsync({ type: "blob" });
+              downloadFile(zipBlob, outputName);
+              setSavedStatus(`Saved ${outputName} · ${formatBytes(zipBlob.size)}`);
             }
           } catch (reason: unknown) {
             const message = reason instanceof Error ? reason.message : "Export failed.";
@@ -292,7 +312,27 @@ function Preview(settings: Settings) {
     return `${selectedNodes.length} layers · ZIP`;
   })();
 
-  const qualityLabel = exportLossless ? "Lossless" : `${exportQuality}%`;
+  const activePreset: QualityPreset | null = exportLossless
+    ? "lossless"
+    : exportQuality === DEFAULT_QUALITY
+      ? "web"
+      : exportQuality === HIGH_QUALITY
+        ? "high"
+        : null;
+  const qualityLabel = activePreset ? PRESET_LABELS[activePreset] : `${exportQuality}%`;
+  const presetOptions: SegmentedControlOption[] = [
+    { children: "Web 85", value: "web" },
+    { children: "High 95", value: "high" },
+    { children: "Lossless", value: "lossless" },
+  ];
+  const applyPreset = (preset: QualityPreset) => {
+    if (preset === "lossless") {
+      setExportLossless(true);
+      return;
+    }
+    setExportLossless(false);
+    setExportQuality(preset === "web" ? DEFAULT_QUALITY : HIGH_QUALITY);
+  };
   const advancedHint =
     exportStructure === "flat"
       ? `${qualityLabel} · ${scaleSummary}`
@@ -323,6 +363,29 @@ function Preview(settings: Settings) {
   const dotState = savedStatus ? "saved" : selectedNodes.length > 0 ? "ready" : "idle";
   const exportButtonLabel = isMini ? "Export" : isMultiOutput ? "Export .zip" : "Export .webp";
 
+  if (isMini) {
+    return (
+      <div className={styles.plugin_shell} ref={shellRef}>
+        <div className={styles.mini_row}>
+          <span className={styles.status_dot} data-state={dotState} title={savedStatus ?? selectionHeaderLabel} />
+          <div className={styles.mini_input}>{renderNameOrMulti()}</div>
+          <div className={styles.mini_btn}>
+            <Button loading={inProgress} disabled={isExportButtonDisabled} onClick={() => clickExport()}>
+              {exportButtonLabel}
+            </Button>
+          </div>
+          <div className={styles.mini_expand} title="Restore preview and options">
+            <IconButton onClick={() => setIsMini(false)}>
+              <IconExpand24 />
+            </IconButton>
+          </div>
+        </div>
+        {savedStatus ? <div className={styles.mini_status}>{savedStatus}</div> : null}
+        {exportError ? <div className={styles.inline_error}>{exportError}</div> : null}
+      </div>
+    );
+  }
+
   return (
     <div className={styles.plugin_shell} ref={shellRef}>
       <div className={styles.header_bar}>
@@ -335,45 +398,31 @@ function Preview(settings: Settings) {
             {savedStatus ?? selectionHeaderLabel}
           </span>
         </div>
-        <div
-          className={styles.toggle_wrap}
-          title={isMini ? "Restore preview and options" : "Shrink floating window temporarily"}
-        >
+        <div className={styles.toggle_wrap} title="Shrink to a one-line window">
           <Toggle onValueChange={setIsMini} value={isMini}>
             <Text>Mini</Text>
           </Toggle>
         </div>
       </div>
 
-      {isMini ? (
-        <div className={styles.mini_row}>
-          <div className={styles.mini_input}>{renderNameOrMulti()}</div>
-          <div className={styles.mini_btn}>
-            <Button loading={inProgress} disabled={isExportButtonDisabled} onClick={() => clickExport()}>
-              {exportButtonLabel}
-            </Button>
-          </div>
+      <div className={styles.main_row}>
+        <div className={styles.thumb_wrap}>
+          {previewUrl ? (
+            <img alt="" src={previewUrl} className={styles.thumb_image} />
+          ) : (
+            <div className={styles.thumb_empty}>
+              <IconFrame24 />
+            </div>
+          )}
+          {selectedNodes.length > 1 ? <span className={styles.thumb_badge}>{selectedNodes.length}</span> : null}
         </div>
-      ) : (
-        <div className={styles.main_row}>
-          <div className={styles.thumb_wrap}>
-            {previewUrl ? (
-              <img alt="" src={previewUrl} className={styles.thumb_image} />
-            ) : (
-              <div className={styles.thumb_empty}>
-                <IconFrame24 />
-              </div>
-            )}
-            {selectedNodes.length > 1 ? <span className={styles.thumb_badge}>{selectedNodes.length}</span> : null}
-          </div>
-          <div className={styles.controls_col}>
-            {renderNameOrMulti()}
-            <Button fullWidth loading={inProgress} disabled={isExportButtonDisabled} onClick={() => clickExport()}>
-              {exportButtonLabel}
-            </Button>
-          </div>
+        <div className={styles.controls_col}>
+          {renderNameOrMulti()}
+          <Button fullWidth loading={inProgress} disabled={isExportButtonDisabled} onClick={() => clickExport()}>
+            {exportButtonLabel}
+          </Button>
         </div>
-      )}
+      </div>
 
       {showExportWarning ? (
         <div className={styles.notice_wrap}>
@@ -385,127 +434,138 @@ function Preview(settings: Settings) {
 
       {exportError ? <div className={styles.inline_error}>{exportError}</div> : null}
 
-      {!isMini ? (
-        <>
-          <button
-            aria-expanded={isAdvanced}
-            className={styles.advanced_toggle}
-            onClick={() => setIsAdvanced((prev) => !prev)}
-            type="button"
-          >
-            <span className={styles.advanced_label}>
-              {isAdvanced ? <IconChevronDown16 /> : <IconChevronRight16 />}
-              <span>Advanced</span>
-            </span>
-            <span className={styles.advanced_hint}>{advancedHint}</span>
-          </button>
+      <>
+        <button
+          aria-expanded={isAdvanced}
+          className={styles.advanced_toggle}
+          onClick={() => setIsAdvanced((prev) => !prev)}
+          type="button"
+        >
+          <span className={styles.advanced_label}>
+            {isAdvanced ? <IconChevronDown16 /> : <IconChevronRight16 />}
+            <span>Advanced</span>
+          </span>
+          <span className={styles.advanced_hint}>{advancedHint}</span>
+        </button>
 
-          {isAdvanced ? (
-            <div className={styles.advanced_body}>
-              <Section
-                action={
-                  !exportLossless && exportQuality !== 100 ? (
-                    <button className={styles.reset_btn} onClick={() => setExportQuality(100)} type="button">
-                      Reset 100%
-                    </button>
-                  ) : null
-                }
-                heading="Quality"
-              >
-                <div className={exportLossless ? `${styles.quality} ${styles.quality_disabled}` : styles.quality}>
-                  <div className={styles.quality_slider}>
-                    <QualitySlider
-                      disabled={exportLossless}
-                      maximum={100}
-                      minimum={10}
-                      onChange={(value) => setExportQuality(value)}
-                      step={1}
-                      value={exportQuality}
-                    />
-                  </div>
-                  <div className={styles.quality_input}>
-                    <TextboxNumeric
-                      disabled={exportLossless}
-                      integer
-                      maximum={100}
-                      minimum={1}
-                      onNumericValueInput={(value) => {
-                        if (value !== null) {
-                          setExportQuality(Math.min(100, Math.max(10, value)));
-                        }
-                      }}
-                      suffix="%"
-                      validateOnBlur={(value) => (value === null ? 100 : Math.min(100, Math.max(10, value)))}
-                      value={`${exportQuality}%`}
-                    />
-                  </div>
-                </div>
-                <Toggle onValueChange={setExportLossless} value={exportLossless}>
-                  <Text>Lossless (exact pixels)</Text>
-                </Toggle>
-              </Section>
-
-              <Divider />
-
-              <Section
-                action={
-                  <IconButton
-                    onClick={() =>
-                      setExportScales((prev) => {
-                        const maxScale = Math.max(...Array.from(prev), 0);
-                        return new Set([...prev, maxScale + 1]);
-                      })
-                    }
-                  >
-                    <IconPlus24 />
-                  </IconButton>
-                }
-                heading="Resolution"
-              >
-                <div className={styles.row}>
-                  {Array.from(exportScales).map((scale, index) => (
-                    <ScaleExport
-                      key={`${index}_${scale}`}
-                      canRemove={exportScales.size > 1}
-                      defaultValue={scale}
-                      structure={exportStructure}
-                      onClickRemove={() => {
-                        if (exportScales.size <= 1) return;
-                        setExportScales((prev) => {
-                          const newScales = new Set(prev);
-                          newScales.delete(scale);
-                          return newScales;
-                        });
-                      }}
-                      onValueChange={(v) => {
-                        if (exportScales.has(v)) return false;
-                        setExportScales((prev) => {
-                          const newScales = Array.from(prev);
-                          newScales[index] = v;
-                          return new Set(newScales);
-                        });
-                        return true;
-                      }}
-                    />
-                  ))}
-                </div>
-              </Section>
-
-              <Divider />
-
-              <Section heading="Folder Structure">
-                <div className={styles.structure}>
-                  <SegmentedControl
-                    onValueChange={(value) => setExportStructure(value as Settings["exportStructure"])}
-                    value={exportStructure}
-                    options={folderStructureOptions}
+        {isAdvanced ? (
+          <div className={styles.advanced_body}>
+            <Section
+              action={
+                activePreset !== "web" ? (
+                  <button className={styles.reset_btn} onClick={() => applyPreset("web")} type="button">
+                    Reset 85%
+                  </button>
+                ) : null
+              }
+              heading="Quality"
+            >
+              <div className={styles.structure}>
+                <SegmentedControl
+                  onValueChange={(value) => applyPreset(value as QualityPreset)}
+                  value={activePreset ?? ""}
+                  options={presetOptions}
+                />
+              </div>
+              <div className={exportLossless ? `${styles.quality} ${styles.quality_disabled}` : styles.quality}>
+                <div className={styles.quality_slider}>
+                  <QualitySlider
+                    disabled={exportLossless}
+                    maximum={100}
+                    minimum={10}
+                    onChange={(value) => setExportQuality(value)}
+                    step={1}
+                    value={exportQuality}
                   />
                 </div>
-              </Section>
-            </div>
-          ) : null}
-        </>
-      ) : null}
+                <div className={styles.quality_input}>
+                  <TextboxNumeric
+                    disabled={exportLossless}
+                    integer
+                    maximum={100}
+                    minimum={1}
+                    onNumericValueInput={(value) => {
+                      if (value !== null) {
+                        setExportQuality(Math.min(100, Math.max(10, value)));
+                      }
+                    }}
+                    suffix="%"
+                    validateOnBlur={(value) => (value === null ? DEFAULT_QUALITY : Math.min(100, Math.max(10, value)))}
+                    value={`${exportQuality}%`}
+                  />
+                </div>
+              </div>
+              <Text>
+                <span className={styles.quality_note}>
+                  {exportLossless
+                    ? "Exact pixels. Biggest files; use for crisp hero art or source assets."
+                    : exportQuality >= 95
+                      ? "Near-perfect detail for hero banners and large imagery."
+                      : "Smallest files that still look clean on the web."}
+                </span>
+              </Text>
+            </Section>
+
+            <Divider />
+
+            <Section
+              action={
+                <IconButton
+                  onClick={() =>
+                    setExportScales((prev) => {
+                      const maxScale = Math.max(...Array.from(prev), 0);
+                      return new Set([...prev, maxScale + 1]);
+                    })
+                  }
+                >
+                  <IconPlus24 />
+                </IconButton>
+              }
+              heading="Resolution"
+            >
+              <div className={styles.row}>
+                {Array.from(exportScales).map((scale, index) => (
+                  <ScaleExport
+                    key={`${index}_${scale}`}
+                    canRemove={exportScales.size > 1}
+                    defaultValue={scale}
+                    structure={exportStructure}
+                    onClickRemove={() => {
+                      if (exportScales.size <= 1) return;
+                      setExportScales((prev) => {
+                        const newScales = new Set(prev);
+                        newScales.delete(scale);
+                        return newScales;
+                      });
+                    }}
+                    onValueChange={(v) => {
+                      if (exportScales.has(v)) return false;
+                      setExportScales((prev) => {
+                        const newScales = Array.from(prev);
+                        newScales[index] = v;
+                        return new Set(newScales);
+                      });
+                      return true;
+                    }}
+                  />
+                ))}
+              </div>
+            </Section>
+
+            <Divider />
+
+            <Section heading="Folder Structure">
+              <div className={styles.structure}>
+                <SegmentedControl
+                  onValueChange={(value) => setExportStructure(value as Settings["exportStructure"])}
+                  value={exportStructure}
+                  options={folderStructureOptions}
+                />
+              </div>
+            </Section>
+          </div>
+        ) : null}
+      </>
     </div>
   );
 }

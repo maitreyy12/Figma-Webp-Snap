@@ -1,6 +1,6 @@
 /* Modified from WebP-Generator-Figma (Copyright 2022 Tobias Schwerdtfeger, Apache-2.0) for WebP Snap. */
 import { emit, on, showUI } from "@create-figma-plugin/utilities";
-import { RenderedImageScale, Settings, WindowSize } from "./types";
+import { DEFAULT_QUALITY, RenderedImageScale, Settings, SETTINGS_VERSION, WindowSize } from "./types";
 import {
   RenderErrorHandler,
   RenderRequestHandler,
@@ -123,11 +123,14 @@ export default function () {
 
   // eslint-disable-next-line @typescript-eslint/no-floating-promises
   figma.clientStorage.getAsync("settings").then((saved: Partial<Settings> | undefined) => {
-    const isFreshOrLegacy = !saved || (saved.settingsVersion ?? 0) < 2;
+    const version = saved?.settingsVersion ?? 0;
+    const isFreshOrLegacy = !saved || version < 2;
+    // v3 switched the default from 100% to the web-optimized 85% preset.
+    const keepQuality = !isFreshOrLegacy && version >= SETTINGS_VERSION;
     const resolvedSettings: Settings = {
-      settingsVersion: 2,
-      exportQuality: isFreshOrLegacy ? 100 : (saved.exportQuality ?? 100),
-      exportLossless: isFreshOrLegacy ? false : (saved.exportLossless ?? false),
+      settingsVersion: SETTINGS_VERSION,
+      exportQuality: keepQuality ? (saved.exportQuality ?? DEFAULT_QUALITY) : DEFAULT_QUALITY,
+      exportLossless: keepQuality ? (saved.exportLossless ?? false) : false,
       exportStructure: isFreshOrLegacy ? "flat" : (saved.exportStructure ?? "flat"),
       selectedExportScalesV2: isFreshOrLegacy
         ? [1]

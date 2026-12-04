@@ -12,14 +12,17 @@ declare const styles: {
   readonly "inline_error": string;
   readonly "main_row": string;
   readonly "mini_btn": string;
+  readonly "mini_expand": string;
   readonly "mini_input": string;
   readonly "mini_row": string;
+  readonly "mini_status": string;
   readonly "multi_pill": string;
   readonly "notice_wrap": string;
   readonly "plugin_shell": string;
   readonly "quality": string;
   readonly "quality_disabled": string;
   readonly "quality_input": string;
+  readonly "quality_note": string;
   readonly "quality_slider": string;
   readonly "reset_btn": string;
   readonly "row": string;
