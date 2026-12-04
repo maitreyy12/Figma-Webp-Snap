@@ -1,19 +1,29 @@
 <svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="bgGrad" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#252528" />
-      <stop offset="100%" stop-color="#141416" />
+    <linearGradient id="bg" x1="16" y1="4" x2="112" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34343A" />
+      <stop offset="100%" stop-color="#1F1F22" />
     </linearGradient>
-    <clipPath id="frameInnerClip">
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(64 30) rotate(90) scale(54 60)">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="arrow" x1="64" y1="22" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#3B82F6" />
+    </linearGradient>
+    <clipPath id="frameInner">
       <rect x="29" y="47" width="70" height="46" rx="7" />
     </clipPath>
   </defs>
 
-  <!-- Dark squircle base -->
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGrad)" stroke="#34343A" stroke-width="2" />
+  <!-- Charcoal squircle base -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)" />
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#glow)" />
+  <rect x="5" y="5" width="118" height="118" rx="27" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2" />
 
-  <!-- Subtle checkerboard transparency accent cleanly inside frame -->
-  <g clip-path="url(#frameInnerClip)" opacity="0.28">
+  <!-- Transparency checker hint -->
+  <g clip-path="url(#frameInner)" opacity="0.22">
     <rect x="73" y="67" width="8" height="8" fill="#FFFFFF" />
     <rect x="89" y="67" width="8" height="8" fill="#FFFFFF" />
     <rect x="81" y="75" width="8" height="8" fill="#FFFFFF" />
@@ -21,22 +31,12 @@
     <rect x="89" y="83" width="8" height="8" fill="#FFFFFF" />
   </g>
 
-  <!-- Open-top image frame with crisp negative-space gap -->
+  <!-- Open-top image frame -->
   <path
     d="M44 44H36C30.4772 44 26 48.4772 26 54V86C26 91.5228 30.4772 96 36 96H92C97.5228 96 102 91.5228 102 86V54C102 48.4772 97.5228 44 92 44H84"
-    stroke="#F4F4F5"
-    stroke-width="6.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+    stroke="#F5F5F6" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
 
-  <!-- Figma-blue upward export arrow -->
-  <path d="M64 62V24" stroke="#0D99FF" stroke-width="7" stroke-linecap="round" />
-  <path
-    d="M50 38L64 24L78 38"
-    stroke="#0D99FF"
-    stroke-width="7"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+  <!-- Export arrow -->
+  <path d="M64 62V24" stroke="url(#arrow)" stroke-width="7" stroke-linecap="round" />
+  <path d="M50 38L64 24L78 38" stroke="url(#arrow)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

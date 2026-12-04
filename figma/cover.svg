@@ -1,124 +1,123 @@
 <svg width="1920" height="1080" viewBox="0 0 1920 1080" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <radialGradient id="blueGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1360 540) rotate(90) scale(520 620)">
-      <stop offset="0%" stop-color="#0D99FF" stop-opacity="0.18" />
-      <stop offset="100%" stop-color="#0D99FF" stop-opacity="0" />
+    <linearGradient id="canvas" x1="0" y1="0" x2="1920" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#26262A" />
+      <stop offset="100%" stop-color="#1C1C1F" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1420 520) rotate(90) scale(560 680)">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0" />
     </radialGradient>
-    <linearGradient id="cardGrad" x1="1080" y1="220" x2="1740" y2="880" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2C2C30" />
-      <stop offset="100%" stop-color="#222226" />
-    </linearGradient>
-    <linearGradient id="iconGrad" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#252528" />
-      <stop offset="100%" stop-color="#141416" />
-    </linearGradient>
-    <pattern id="dotGrid" x="0" y="0" width="48" height="48" patternUnits="userSpaceOnUse">
-      <circle cx="24" cy="24" r="1.5" fill="#FFFFFF" fill-opacity="0.07" />
+    <pattern id="dots" x="0" y="0" width="48" height="48" patternUnits="userSpaceOnUse">
+      <circle cx="24" cy="24" r="1.5" fill="#FFFFFF" fill-opacity="0.06" />
     </pattern>
-    <pattern id="checker" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
-      <rect x="0" y="0" width="12" height="12" fill="#FFFFFF" fill-opacity="0.06" />
-      <rect x="12" y="12" width="12" height="12" fill="#FFFFFF" fill-opacity="0.06" />
+    <pattern id="checker" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#FFFFFF" fill-opacity="0.05" />
+      <rect x="10" y="10" width="10" height="10" fill="#FFFFFF" fill-opacity="0.05" />
     </pattern>
+    <linearGradient id="iconBg" x1="16" y1="4" x2="112" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34343A" />
+      <stop offset="100%" stop-color="#1F1F22" />
+    </linearGradient>
+    <linearGradient id="arrow" x1="64" y1="22" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#3B82F6" />
+    </linearGradient>
+    <linearGradient id="hero" x1="1158" y1="372" x2="1262" y2="476" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
     <clipPath id="thumbClip">
-      <rect x="1156" y="458" width="136" height="136" rx="14" />
+      <rect x="1150" y="364" width="120" height="120" rx="16" />
     </clipPath>
-    <clipPath id="miniLogoClip">
-      <rect x="0" y="0" width="84" height="84" rx="20" />
-    </clipPath>
-    <clipPath id="miniFrameInnerClip">
-      <rect x="19" y="31" width="46" height="30" rx="5" />
-    </clipPath>
-    <filter id="cardShadow" x="1030" y="190" width="760" height="650" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="28" stdDeviation="34" flood-color="#000000" flood-opacity="0.55" />
+    <filter id="shadow" x="1000" y="160" width="860" height="820" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="30" stdDeviation="36" flood-color="#000000" flood-opacity="0.5" />
     </filter>
   </defs>
 
-  <!-- Deep dark canvas -->
-  <rect width="1920" height="1080" fill="#121214" />
-  <rect width="1920" height="1080" fill="url(#dotGrid)" />
-  <rect width="1920" height="1080" fill="url(#blueGlow)" />
+  <!-- Canvas -->
+  <rect width="1920" height="1080" fill="url(#canvas)" />
+  <rect width="1920" height="1080" fill="url(#dots)" />
+  <rect width="1920" height="1080" fill="url(#glow)" />
 
-  <!-- Left column: Brand + Minimal Title + Feature Pills -->
-  <g transform="translate(180, 260)">
-    <!-- Logo icon -->
-    <g clip-path="url(#miniLogoClip)">
-      <rect x="1" y="1" width="82" height="82" rx="19" fill="url(#iconGrad)" stroke="#383840" stroke-width="2" />
-      <g clip-path="url(#miniFrameInnerClip)" opacity="0.28">
-        <rect x="48" y="44" width="5.5" height="5.5" fill="#FFFFFF" />
-        <rect x="59" y="44" width="5.5" height="5.5" fill="#FFFFFF" />
-        <rect x="53.5" y="49.5" width="5.5" height="5.5" fill="#FFFFFF" />
-        <rect x="48" y="55" width="5.5" height="5.5" fill="#FFFFFF" />
-        <rect x="59" y="55" width="5.5" height="5.5" fill="#FFFFFF" />
-      </g>
-      <path d="M29 29H24C20.6863 29 18 31.6863 18 35V56C18 59.3137 20.6863 62 24 62H60C63.3137 62 66 59.3137 66 56V35C66 31.6863 63.3137 29 60 29H55" stroke="#F4F4F5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M42 41V16" stroke="#0D99FF" stroke-width="4.8" stroke-linecap="round" />
-      <path d="M33 25L42 16L51 25" stroke="#0D99FF" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Left: brand, title, pills -->
+  <g transform="translate(170, 270)">
+    <g transform="scale(0.68)">
+      <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#iconBg)" />
+      <rect x="5" y="5" width="118" height="118" rx="27" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="2" />
+      <path d="M44 44H36C30.4772 44 26 48.4772 26 54V86C26 91.5228 30.4772 96 36 96H92C97.5228 96 102 91.5228 102 86V54C102 48.4772 97.5228 44 92 44H84" stroke="#F5F5F6" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M64 62V24" stroke="url(#arrow)" stroke-width="7" stroke-linecap="round" />
+      <path d="M50 38L64 24L78 38" stroke="url(#arrow)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
     </g>
 
-    <!-- Badge -->
-    <rect x="108" y="21" width="184" height="42" rx="21" fill="#1E1E22" stroke="#32323A" stroke-width="1.5" />
-    <circle cx="132" cy="42" r="5" fill="#0D99FF" />
-    <text x="148" y="49" fill="#D4D4D8" font-family="Inter, Segoe UI, sans-serif" font-size="20" font-weight="500">Figma Plugin</text>
+    <rect x="112" y="23" width="178" height="42" rx="21" fill="#2C2C2F" stroke="#3E3E43" stroke-width="1.5" />
+    <circle cx="136" cy="44" r="5" fill="#3B82F6" />
+    <text x="152" y="51" fill="#D4D4D8" font-family="Inter, Segoe UI, sans-serif" font-size="20" font-weight="500">Figma Plugin</text>
 
-    <!-- Title -->
-    <text x="0" y="206" fill="#FFFFFF" font-family="Inter, Segoe UI, sans-serif" font-size="112" font-weight="700" letter-spacing="-3">WebP Snap</text>
+    <text x="-4" y="206" fill="#FFFFFF" font-family="Inter, Segoe UI, sans-serif" font-size="112" font-weight="700" letter-spacing="-3">WebP Snap</text>
+    <text x="0" y="274" fill="#A1A1AA" font-family="Inter, Segoe UI, sans-serif" font-size="34" font-weight="400">Tiny, crisp WebP exports straight from Figma.</text>
 
-    <!-- Subtitle -->
-    <text x="0" y="276" fill="#9CA3AF" font-family="Inter, Segoe UI, sans-serif" font-size="34" font-weight="400">Instant, minimalist WebP export from Figma.</text>
-
-    <!-- Feature pills -->
-    <g transform="translate(0, 344)">
-      <rect x="0" y="0" width="212" height="52" rx="12" fill="#1C1C20" stroke="#2E2E35" stroke-width="1.5" />
-      <text x="106" y="34" text-anchor="middle" fill="#E4E4E7" font-family="Inter, Segoe UI, sans-serif" font-size="21" font-weight="500">Enter to Export</text>
-
-      <rect x="230" y="0" width="170" height="52" rx="12" fill="#1C1C20" stroke="#2E2E35" stroke-width="1.5" />
-      <text x="315" y="34" text-anchor="middle" fill="#E4E4E7" font-family="Inter, Segoe UI, sans-serif" font-size="21" font-weight="500">Mini Mode</text>
-
-      <rect x="418" y="0" width="186" height="52" rx="12" fill="#1C1C20" stroke="#2E2E35" stroke-width="1.5" />
-      <text x="511" y="34" text-anchor="middle" fill="#E4E4E7" font-family="Inter, Segoe UI, sans-serif" font-size="21" font-weight="500">100% Quality</text>
+    <g transform="translate(0, 340)" font-family="Inter, Segoe UI, sans-serif" font-size="21" font-weight="500">
+      <rect x="0" y="0" width="196" height="52" rx="12" fill="#2C2C2F" stroke="#3E3E43" stroke-width="1.5" />
+      <text x="98" y="34" text-anchor="middle" fill="#E4E4E7">Smart presets</text>
+      <rect x="214" y="0" width="160" height="52" rx="12" fill="#2C2C2F" stroke="#3E3E43" stroke-width="1.5" />
+      <text x="294" y="34" text-anchor="middle" fill="#E4E4E7">Mini mode</text>
+      <rect x="392" y="0" width="212" height="52" rx="12" fill="#2C2C2F" stroke="#3E3E43" stroke-width="1.5" />
+      <text x="498" y="34" text-anchor="middle" fill="#E4E4E7">Works offline</text>
     </g>
   </g>
 
-  <!-- Right column: Floating Plugin UI Mockup -->
-  <g filter="url(#cardShadow)">
-    <rect x="1120" y="270" width="600" height="444" rx="22" fill="url(#cardGrad)" stroke="#3F3F46" stroke-width="2" />
+  <!-- Right: plugin mockup matching the real UI -->
+  <g filter="url(#shadow)" font-family="Inter, Segoe UI, sans-serif" transform="translate(0 28)">
+    <rect x="1110" y="200" width="620" height="624" rx="24" fill="#232325" stroke="#3A3A3F" stroke-width="2" />
 
-    <!-- Title bar -->
-    <text x="1160" y="324" fill="#FFFFFF" font-family="Inter, Segoe UI, sans-serif" font-size="24" font-weight="600">WebP Snap</text>
-    <path d="M1672 308L1688 324M1688 308L1672 324" stroke="#A1A1AA" stroke-width="2.8" stroke-linecap="round" />
-    <line x1="1120" y1="354" x2="1720" y2="354" stroke="#38383F" stroke-width="2" />
+    <!-- Figma title bar -->
+    <rect x="1111" y="201" width="618" height="70" rx="23" fill="#2C2C2F" />
+    <rect x="1111" y="240" width="618" height="31" fill="#2C2C2F" />
+    <text x="1150" y="245" fill="#FFFFFF" font-size="23" font-weight="600">WebP Snap</text>
+    <path d="M1680 226L1696 242M1696 226L1680 242" stroke="#A1A1AA" stroke-width="2.6" stroke-linecap="round" />
+    <line x1="1110" y1="271" x2="1730" y2="271" stroke="#38383C" stroke-width="2" />
 
-    <!-- Header status + Mini toggle -->
-    <circle cx="1164" cy="390" r="6" fill="#0D99FF" />
-    <text x="1182" y="397" fill="#A1A1AA" font-family="Inter, Segoe UI, sans-serif" font-size="21" font-weight="500">480 × 320 px</text>
-    <rect x="1556" y="374" width="54" height="30" rx="15" fill="#3F3F46" />
-    <circle cx="1571" cy="389" r="11" fill="#FFFFFF" />
-    <text x="1624" y="397" fill="#E4E4E7" font-family="Inter, Segoe UI, sans-serif" font-size="21" font-weight="500">Mini</text>
-    <line x1="1120" y1="426" x2="1720" y2="426" stroke="#38383F" stroke-width="2" />
-
-    <!-- Left 68x68 checkerboard thumbnail -->
+    <g transform="translate(0 -56)">
+    <!-- Asset row -->
+    <rect x="1150" y="364" width="120" height="120" rx="16" fill="#2C2C2F" />
     <g clip-path="url(#thumbClip)">
-      <rect x="1156" y="458" width="136" height="136" rx="14" fill="#1D1D20" />
-      <rect x="1156" y="458" width="136" height="136" fill="url(#checker)" />
-      <!-- Minimal abstract layer icon inside preview -->
-      <rect x="1188" y="490" width="72" height="72" rx="16" fill="#0D99FF" fill-opacity="0.2" stroke="#0D99FF" stroke-width="3" />
-      <circle cx="1224" cy="526" r="16" fill="#0D99FF" />
+      <rect x="1150" y="364" width="120" height="120" fill="url(#checker)" />
+      <rect x="1166" y="398" width="88" height="52" rx="8" fill="url(#hero)" />
+      <circle cx="1188" cy="418" r="8" fill="#FFFFFF" fill-opacity="0.85" />
+      <path d="M1166 442L1196 420L1218 436L1234 426L1254 442V442C1254 446.4 1250.4 450 1246 450H1174C1169.6 450 1166 446.4 1166 442Z" fill="#1E3A8A" fill-opacity="0.65" />
     </g>
-    <rect x="1156" y="458" width="136" height="136" rx="14" stroke="#46464F" stroke-width="2" />
+    <rect x="1150" y="364" width="120" height="120" rx="16" stroke="#3A3A3F" stroke-width="2" />
+    <text x="1300" y="402" fill="#F5F5F6" font-size="26" font-weight="600">hero-banner<tspan fill="#85858C" font-weight="400">.webp</tspan></text>
+    <text x="1300" y="442" fill="#85858C" font-size="21">1440 × 642 px</text>
+    <path d="M3 9.5h3.5V13M13 6.5H9.5V3M6.5 9.5 2.5 13.5M9.5 6.5l4-4" transform="translate(1670 364) scale(1.75)" stroke="#B4B4BA" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
 
-    <!-- Right filename textbox + Export button -->
-    <rect x="1318" y="458" width="366" height="58" rx="10" fill="#1B1B1E" stroke="#3F3F46" stroke-width="2" />
-    <text x="1338" y="495" fill="#F4F4F5" font-family="Inter, Segoe UI, sans-serif" font-size="22" font-weight="500">hero-banner</text>
-    <rect x="1616" y="472" width="52" height="30" rx="7" fill="#27272C" />
-    <text x="1642" y="493" text-anchor="middle" fill="#9CA3AF" font-family="Inter, Segoe UI, sans-serif" font-size="16" font-weight="600">↵</text>
+    <!-- Presets -->
+    <g font-size="22">
+      <rect x="1150" y="516" width="174" height="78" rx="14" fill="#3B82F6" fill-opacity="0.16" stroke="#3B82F6" stroke-opacity="0.6" stroke-width="2" />
+      <text x="1172" y="551" fill="#FFFFFF" font-weight="600">Web</text>
+      <text x="1172" y="579" fill="#93B9FB" font-size="19">85%</text>
 
-    <rect x="1318" y="532" width="366" height="62" rx="12" fill="#0D99FF" />
-    <text x="1501" y="571" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Segoe UI, sans-serif" font-size="23" font-weight="600">Export .webp</text>
+      <rect x="1336" y="516" width="174" height="78" rx="14" fill="#2C2C2F" stroke="#38383C" stroke-width="2" />
+      <text x="1358" y="551" fill="#FFFFFF" font-weight="600">High</text>
+      <text x="1358" y="579" fill="#85858C" font-size="19">95%</text>
 
-    <!-- Bottom Advanced toggle row -->
-    <line x1="1120" y1="628" x2="1720" y2="628" stroke="#38383F" stroke-width="2" />
-    <path d="M1162 664L1172 672L1162 680" stroke="#E4E4E7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-    <text x="1186" y="680" fill="#F4F4F5" font-family="Inter, Segoe UI, sans-serif" font-size="21" font-weight="600">Advanced</text>
-    <text x="1684" y="680" text-anchor="end" fill="#A1A1AA" font-family="Inter, Segoe UI, sans-serif" font-size="20" font-weight="500">100% · 1x</text>
+      <rect x="1522" y="516" width="174" height="78" rx="14" fill="#2C2C2F" stroke="#38383C" stroke-width="2" />
+      <text x="1544" y="551" fill="#FFFFFF" font-weight="600">Lossless</text>
+      <text x="1544" y="579" fill="#85858C" font-size="19">Exact</text>
+    </g>
+    <text x="1152" y="632" fill="#85858C" font-size="20">Smallest files that still look clean</text>
+
+    <!-- Export -->
+    <rect x="1150" y="660" width="546" height="66" rx="14" fill="#3B82F6" />
+    <text x="1423" y="701" text-anchor="middle" fill="#FFFFFF" font-size="24" font-weight="600">Export WebP</text>
+    <text x="1423" y="770" text-anchor="middle" fill="#4ADE80" font-size="20" font-weight="500">Saved hero-banner.webp · 42 KB</text>
+
+    <!-- Options row -->
+    <line x1="1110" y1="806" x2="1730" y2="806" stroke="#38383C" stroke-width="2" />
+    <path d="M1152 834L1162 843L1152 852" stroke="#B4B4BA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+    <text x="1176" y="851" fill="#B4B4BA" font-size="21" font-weight="500">Options</text>
+    <text x="1696" y="851" text-anchor="end" fill="#85858C" font-size="20">85% · 1x</text>
+    </g>
   </g>
 </svg>

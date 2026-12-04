@@ -3,8 +3,6 @@ declare const styles: {
   readonly "asset_info": string;
   readonly "asset_meta": string;
   readonly "body": string;
-  readonly "brand": string;
-  readonly "brand_mark": string;
   readonly "column": string;
   readonly "export_btn": string;
   readonly "export_btn_compact": string;
@@ -13,9 +11,7 @@ declare const styles: {
   readonly "field_head": string;
   readonly "field_label": string;
   readonly "field_value": string;
-  readonly "header": string;
   readonly "icon_btn": string;
-  readonly "kbd": string;
   readonly "mini_input": string;
   readonly "mini_row": string;
   readonly "mini_status": string;
@@ -31,6 +27,8 @@ declare const styles: {
   readonly "plugin_shell": string;
   readonly "preset": string;
   readonly "preset_hint": string;
+  readonly "preset_label": string;
+  readonly "preset_sub": string;
   readonly "presets": string;
   readonly "row": string;
   readonly "segment": string;

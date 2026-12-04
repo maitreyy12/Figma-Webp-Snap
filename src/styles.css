@@ -2,17 +2,20 @@
 
 /* ---------- Palette: one fixed dark theme, independent of Figma's light/dark ---------- */
 .plugin_shell {
-  --ws-bg: #0f0f11;
-  --ws-surface: #17171a;
-  --ws-surface-2: #1e1e22;
-  --ws-surface-3: #26262b;
-  --ws-line: #232327;
-  --ws-line-strong: #303036;
-  --ws-text: #ededef;
-  --ws-text-2: #9b9ba3;
-  --ws-text-3: #62626a;
-  --ws-accent: #f4f4f5;
-  --ws-accent-ink: #0f0f11;
+  --ws-bg: #232325;
+  --ws-surface: #2c2c2f;
+  --ws-surface-2: #353538;
+  --ws-surface-3: #3e3e42;
+  --ws-line: #38383c;
+  --ws-line-strong: #4a4a4f;
+  --ws-text: #f5f5f6;
+  --ws-text-2: #b4b4ba;
+  --ws-text-3: #85858c;
+  --ws-accent: #3b82f6;
+  --ws-accent-hover: #2f74e6;
+  --ws-accent-soft: rgba(59, 130, 246, 0.16);
+  --ws-accent-line: rgba(59, 130, 246, 0.55);
+  --ws-accent-ink: #ffffff;
   --ws-success: #4ade80;
   --ws-danger: #f87171;
   --ws-warn: #fbbf24;
@@ -27,7 +30,7 @@
   --figma-color-bg-selected: var(--ws-surface-3);
   --figma-color-bg-selected-secondary: var(--ws-surface-3);
   --figma-color-bg-brand: var(--ws-accent);
-  --figma-color-bg-brand-pressed: #d4d4d8;
+  --figma-color-bg-brand-pressed: var(--ws-accent-hover);
   --figma-color-bg-brand-tertiary: var(--ws-surface-3);
   --figma-color-bg-disabled: var(--ws-surface-2);
   --figma-color-bg-inverse: var(--ws-accent);
@@ -41,7 +44,7 @@
   --figma-color-text-danger: var(--ws-danger);
   --figma-color-border: var(--ws-line);
   --figma-color-border-strong: var(--ws-line-strong);
-  --figma-color-border-selected: #6b6b73;
+  --figma-color-border-selected: var(--ws-accent);
   --figma-color-border-brand-strong: #6b6b73;
   --figma-color-border-disabled: var(--ws-line);
   --figma-color-icon: var(--ws-text);
@@ -65,7 +68,7 @@
 
 :global(html),
 :global(body) {
-  background-color: #0f0f11;
+  background-color: #232325;
 }
 
 .plugin_shell button {
@@ -79,34 +82,11 @@
 
 .plugin_shell button:focus-visible,
 .name_input:focus-visible {
-  outline: 1px solid #6b6b73;
+  outline: 1px solid var(--ws-accent);
   outline-offset: 1px;
 }
 
-/* ---------- Header ---------- */
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 40px;
-  padding: 0 8px 0 16px;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  color: var(--ws-text-2);
-}
-
-.brand_mark {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background-color: var(--ws-accent);
-}
-
+/* ---------- Icon button ---------- */
 .icon_btn {
   display: inline-flex;
   align-items: center;
@@ -130,12 +110,12 @@
 .body {
   display: flex;
   flex-direction: column;
-  padding: 4px 16px 16px;
+  padding: 16px 16px 16px;
 }
 
 .asset {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -172,6 +152,10 @@
   object-fit: contain;
   padding: 4px;
   box-sizing: border-box;
+}
+
+.asset .icon_btn {
+  margin: -2px -6px 0 0;
 }
 
 .thumb_badge {
@@ -225,7 +209,7 @@
 
 .name_field:focus-within {
   background-color: var(--ws-surface);
-  border-color: var(--ws-line-strong);
+  border-color: var(--ws-accent-line);
 }
 
 .name_field_compact {
@@ -272,7 +256,51 @@
 }
 
 /* ---------- Presets ---------- */
-.presets,
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.preset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px !important;
+  border-radius: var(--ws-radius);
+  background-color: var(--ws-surface) !important;
+  box-shadow: inset 0 0 0 1px var(--ws-line);
+  text-align: left;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.preset:hover {
+  background-color: var(--ws-surface-2) !important;
+}
+
+.preset[data-active="true"] {
+  background-color: var(--ws-accent-soft) !important;
+  box-shadow: inset 0 0 0 1px var(--ws-accent-line);
+}
+
+.preset_label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ws-text);
+}
+
+.preset_sub {
+  color: var(--ws-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.preset[data-active="true"] .preset_sub {
+  color: #93b9fb;
+}
+
 .segmented {
   display: grid;
   grid-auto-flow: column;
@@ -281,12 +309,11 @@
   padding: 2px;
   border-radius: var(--ws-radius);
   background-color: var(--ws-surface);
-  border: 1px solid var(--ws-line);
+  box-shadow: inset 0 0 0 1px var(--ws-line);
 }
 
-.preset,
 .segment {
-  height: 26px;
+  height: 24px;
   border-radius: 6px;
   color: var(--ws-text-2) !important;
   font-weight: 500;
@@ -295,24 +322,17 @@
     color 120ms ease;
 }
 
-.preset:hover,
 .segment:hover {
   color: var(--ws-text) !important;
 }
 
-.preset[data-active="true"],
 .segment[data-active="true"] {
   background-color: var(--ws-surface-3) !important;
   color: var(--ws-text) !important;
-  box-shadow: inset 0 0 0 1px var(--ws-line-strong);
-}
-
-.segment {
-  height: 24px;
 }
 
 .preset_hint {
-  margin: 8px 0 16px;
+  margin: 10px 0 14px;
   padding: 0 2px;
   color: var(--ws-text-3);
   white-space: nowrap;
@@ -329,6 +349,9 @@
   height: 36px;
   border-radius: var(--ws-radius);
   background-color: var(--ws-accent) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.12) inset,
+    0 1px 2px rgba(0, 0, 0, 0.3);
   color: var(--ws-accent-ink) !important;
   font-size: 12px !important;
   font-weight: 600 !important;
@@ -338,7 +361,7 @@
 }
 
 .export_btn:hover:not(:disabled) {
-  opacity: 0.9;
+  background-color: var(--ws-accent-hover) !important;
 }
 
 .export_btn:active:not(:disabled) {
@@ -357,12 +380,6 @@
   flex-shrink: 0;
   font-size: 11px !important;
   border-radius: 6px;
-}
-
-.kbd {
-  font-family: inherit;
-  font-size: 11px;
-  opacity: 0.45;
 }
 
 .spinner {
@@ -425,7 +442,7 @@
 }
 
 .status_dot[data-state="ready"] {
-  background-color: var(--ws-text);
+  background-color: var(--ws-accent);
 }
 
 .status_dot[data-state="saved"] {
@@ -569,7 +586,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  background-color: var(--ws-text-2);
+  background-color: var(--ws-accent);
   pointer-events: none;
 }
 
@@ -579,8 +596,10 @@
   width: 12px;
   height: 12px;
   border-radius: 999px;
-  background-color: var(--ws-accent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  background-color: #ffffff;
+  box-shadow:
+    0 0 0 2px var(--ws-accent),
+    0 1px 3px rgba(0, 0, 0, 0.4);
   pointer-events: none;
   transition: transform 100ms ease;
 }
@@ -601,6 +620,6 @@
 }
 
 .slider_native:focus-visible ~ .slider_thumb {
-  outline: 1px solid #6b6b73;
+  outline: 1px solid var(--ws-accent);
   outline-offset: 2px;
 }

@@ -42,10 +42,10 @@ const MIN_WINDOW_HEIGHT = 44;
 
 type QualityPreset = "web" | "high" | "lossless";
 
-const PRESETS: { value: QualityPreset; label: string; hint: string }[] = [
-  { value: "web", label: "Web", hint: "85% · smallest files that still look clean" },
-  { value: "high", label: "High", hint: "95% · near-perfect for hero banners" },
-  { value: "lossless", label: "Lossless", hint: "Exact pixels · largest files" },
+const PRESETS: { value: QualityPreset; label: string; sub: string; hint: string }[] = [
+  { value: "web", label: "Web", sub: "85%", hint: "Smallest files that still look clean" },
+  { value: "high", label: "High", sub: "95%", hint: "Near-perfect detail for hero banners" },
+  { value: "lossless", label: "Lossless", sub: "Exact", hint: "Pixel-perfect · largest files" },
 ];
 
 const STRUCTURES: { value: Settings["exportStructure"]; label: string }[] = [
@@ -352,7 +352,7 @@ function Preview(settings: Settings) {
   const qualityLabel = exportLossless ? "Lossless" : `${exportQuality}%`;
   const presetHint = activePreset
     ? PRESETS.find((p) => p.value === activePreset)?.hint
-    : `${exportQuality}% · custom quality`;
+    : `Custom quality · ${exportQuality}%`;
   const optionsSummary =
     exportStructure === "flat"
       ? `${qualityLabel} · ${scaleSummary}`
@@ -389,10 +389,7 @@ function Preview(settings: Settings) {
       {inProgress ? (
         <span className={styles.spinner} />
       ) : (
-        <>
-          <span>{compact ? "Export" : isMultiOutput ? "Export ZIP" : "Export WebP"}</span>
-          {!compact ? <kbd className={styles.kbd}>↵</kbd> : null}
-        </>
+        <span>{compact ? "Export" : isMultiOutput ? "Export ZIP" : "Export WebP"}</span>
       )}
     </button>
   );
@@ -435,22 +432,6 @@ function Preview(settings: Settings) {
 
   return (
     <div className={styles.plugin_shell} ref={shellRef}>
-      <header className={styles.header}>
-        <div className={styles.brand}>
-          <span className={styles.brand_mark} />
-          <span>WebP Snap</span>
-        </div>
-        <button
-          className={styles.icon_btn}
-          onClick={() => setIsMini(true)}
-          title="Mini mode"
-          type="button"
-          aria-label="Mini mode"
-        >
-          <IconShrink />
-        </button>
-      </header>
-
       <main className={styles.body}>
         <div className={styles.asset}>
           <div className={styles.thumb}>
@@ -461,6 +442,15 @@ function Preview(settings: Settings) {
             {nameField(false)}
             <span className={styles.asset_meta}>{selectionMeta}</span>
           </div>
+          <button
+            className={styles.icon_btn}
+            onClick={() => setIsMini(true)}
+            title="Mini mode"
+            type="button"
+            aria-label="Mini mode"
+          >
+            <IconShrink />
+          </button>
         </div>
 
         <div className={styles.presets} role="radiogroup" aria-label="Quality">
@@ -474,7 +464,8 @@ function Preview(settings: Settings) {
               role="radio"
               type="button"
             >
-              {preset.label}
+              <span className={styles.preset_label}>{preset.label}</span>
+              <span className={styles.preset_sub}>{preset.sub}</span>
             </button>
           ))}
         </div>
