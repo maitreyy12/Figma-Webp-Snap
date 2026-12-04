@@ -1,24 +1,5 @@
 /* Modified from WebP-Generator-Figma (Copyright 2022 Tobias Schwerdtfeger, Apache-2.0) for WebP Snap. */
-import {
-  Banner,
-  Bold,
-  Button,
-  Divider,
-  IconButton,
-  IconChevronDown16,
-  IconChevronRight16,
-  IconExpand24,
-  IconFrame24,
-  IconPlus24,
-  IconWarningSmall24,
-  render,
-  SegmentedControl,
-  SegmentedControlOption,
-  Text,
-  Textbox,
-  TextboxNumeric,
-  Toggle,
-} from "@create-figma-plugin/ui";
+import { render } from "@create-figma-plugin/ui";
 import { ComponentChildren, h } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { emit, on } from "@create-figma-plugin/utilities";
@@ -50,36 +31,35 @@ import {
   fileNameWeb,
   sanitizeFileName,
 } from "./utils";
-import { EventHandler } from "@create-figma-plugin/ui/lib/types/event-handler";
 import { ScaleExport } from "./scaleExport";
 import { encodePngToWebp } from "./webpEncoder";
 
 const MaxPixelSize = 2e6;
-const STANDARD_WINDOW_WIDTH = 320;
-const MINI_WINDOW_WIDTH = 240;
+const STANDARD_WINDOW_WIDTH = 300;
+const MINI_WINDOW_WIDTH = 248;
 const MAX_WINDOW_HEIGHT = 560;
 const MIN_WINDOW_HEIGHT = 44;
 
 type QualityPreset = "web" | "high" | "lossless";
 
-const PRESET_LABELS: Record<QualityPreset, string> = {
-  web: "Web 85%",
-  high: "High 95%",
-  lossless: "Lossless",
-};
+const PRESETS: { value: QualityPreset; label: string; hint: string }[] = [
+  { value: "web", label: "Web", hint: "85% · smallest files that still look clean" },
+  { value: "high", label: "High", hint: "95% · near-perfect for hero banners" },
+  { value: "lossless", label: "Lossless", hint: "Exact pixels · largest files" },
+];
+
+const STRUCTURES: { value: Settings["exportStructure"]; label: string }[] = [
+  { value: "flat", label: "Flat" },
+  { value: "web", label: "Web" },
+  { value: "android", label: "Android" },
+  { value: "ios", label: "iOS" },
+];
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
-
-const STRUCTURE_LABELS: Record<Settings["exportStructure"], string> = {
-  flat: "Flat",
-  web: "Web",
-  android: "Android",
-  ios: "iOS",
-};
 
 function uniqueBaseName(baseName: string, usedCounts: Map<string, number>): string {
   const safeBase = baseName.length > 0 ? baseName : "export";
@@ -124,6 +104,50 @@ function downloadFile(data: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/* ---------- Minimal inline icons (16px, 1.5 stroke) ---------- */
+
+const Svg = ({ children }: { children: ComponentChildren }) => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+const IconShrink = () => (
+  <Svg>
+    <path d="M3 9.5h3.5V13M13 6.5H9.5V3M6.5 9.5 2.5 13.5M9.5 6.5l4-4" />
+  </Svg>
+);
+const IconGrow = () => (
+  <Svg>
+    <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
+  </Svg>
+);
+const IconChevron = ({ open }: { open: boolean }) => (
+  <Svg>
+    <path d={open ? "m4.5 6.5 3.5 3.5 3.5-3.5" : "m6.5 4.5 3.5 3.5-3.5 3.5"} />
+  </Svg>
+);
+const IconPlus = () => (
+  <Svg>
+    <path d="M8 3.5v9M3.5 8h9" />
+  </Svg>
+);
+const IconImage = () => (
+  <Svg>
+    <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
+    <path d="m2.5 11 3-3 2.5 2.5 2-2 3.5 3.5" />
+  </Svg>
+);
+
 function Preview(settings: Settings) {
   const [exportStructure, setExportStructure] = useState<Settings["exportStructure"]>(settings.exportStructure);
   const [exportScales, setExportScales] = useState(new Set(settings.selectedExportScalesV2));
@@ -167,7 +191,7 @@ function Preview(settings: Settings) {
 
   useEffect(() => {
     if (!savedStatus) return;
-    const timer = setTimeout(() => setSavedStatus(null), 2200);
+    const timer = setTimeout(() => setSavedStatus(null), 3200);
     return () => clearTimeout(timer);
   }, [savedStatus]);
 
@@ -285,11 +309,7 @@ function Preview(settings: Settings) {
     emit<RenderRequestHandler>("RENDER_REQUEST", exp);
   }, [exportScales, fileName, isExportButtonDisabled]);
 
-  const handleFileNameInput: EventHandler.onInput<HTMLInputElement> = (event) => {
-    setFileName(event.currentTarget.value);
-  };
-
-  const handleFileNameKeyDown: EventHandler.onKeyDown<HTMLInputElement> = (event) => {
+  const handleFileNameKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Enter" && !event.isComposing && !isExportButtonDisabled) {
       event.preventDefault();
       clickExport();
@@ -300,8 +320,8 @@ function Preview(settings: Settings) {
   const scaleSummary = singleScale !== null ? `${singleScale}x` : `${exportScales.size} scales`;
   const isMultiOutput = selectedNodes.length > 1 || exportScales.size > 1;
 
-  const selectionHeaderLabel = (() => {
-    if (selectedNodes.length === 0) return "Select a layer";
+  const selectionMeta = (() => {
+    if (selectedNodes.length === 0) return "Select a frame or layer";
     if (selectedNodes.length === 1) {
       const node = selectedNodes[0];
       const scaleFactor = singleScale ?? 1;
@@ -309,7 +329,7 @@ function Preview(settings: Settings) {
       const h = Math.round(node.height * scaleFactor);
       return singleScale !== null ? `${w} × ${h} px` : `${node.width} × ${node.height} · ${scaleSummary}`;
     }
-    return `${selectedNodes.length} layers · ZIP`;
+    return `${selectedNodes.length} layers · ${scaleSummary}`;
   })();
 
   const activePreset: QualityPreset | null = exportLossless
@@ -319,12 +339,7 @@ function Preview(settings: Settings) {
       : exportQuality === HIGH_QUALITY
         ? "high"
         : null;
-  const qualityLabel = activePreset ? PRESET_LABELS[activePreset] : `${exportQuality}%`;
-  const presetOptions: SegmentedControlOption[] = [
-    { children: "Web 85", value: "web" },
-    { children: "High 95", value: "high" },
-    { children: "Lossless", value: "lossless" },
-  ];
+
   const applyPreset = (preset: QualityPreset) => {
     if (preset === "lossless") {
       setExportLossless(true);
@@ -333,239 +348,236 @@ function Preview(settings: Settings) {
     setExportLossless(false);
     setExportQuality(preset === "web" ? DEFAULT_QUALITY : HIGH_QUALITY);
   };
-  const advancedHint =
+
+  const qualityLabel = exportLossless ? "Lossless" : `${exportQuality}%`;
+  const presetHint = activePreset
+    ? PRESETS.find((p) => p.value === activePreset)?.hint
+    : `${exportQuality}% · custom quality`;
+  const optionsSummary =
     exportStructure === "flat"
       ? `${qualityLabel} · ${scaleSummary}`
-      : `${qualityLabel} · ${scaleSummary} · ${STRUCTURE_LABELS[exportStructure]}`;
+      : `${qualityLabel} · ${scaleSummary} · ${STRUCTURES.find((s) => s.value === exportStructure)?.label}`;
 
-  const folderStructureOptions: SegmentedControlOption[] = [
-    { children: "Flat", value: "flat" },
-    { children: "Web", value: "web" },
-    { children: "Android", value: "android" },
-    { children: "iOS", value: "ios" },
-  ];
+  const extension = isMultiOutput ? ".zip" : ".webp";
+  const hasSelection = selectedNodes.length > 0;
 
-  const renderNameOrMulti = () => {
-    if (selectedNodes.length > 1) {
-      return <div className={styles.multi_pill}>{selectedNodes.length} layers · exports as .zip</div>;
-    }
-    return (
-      <Textbox
-        disabled={selectedNodes.length === 0}
-        onInput={handleFileNameInput}
-        onKeyDown={handleFileNameKeyDown}
-        placeholder={selectedNodes.length === 0 ? "Select a layer..." : "Name · Enter to export"}
-        value={fileName}
-      />
+  const nameField = (compact: boolean) =>
+    selectedNodes.length > 1 ? (
+      <div className={styles.name_static}>{selectedNodes.length} layers</div>
+    ) : (
+      <div className={compact ? `${styles.name_field} ${styles.name_field_compact}` : styles.name_field}>
+        <input
+          className={styles.name_input}
+          disabled={!hasSelection}
+          onInput={(event) => setFileName(event.currentTarget.value)}
+          onKeyDown={handleFileNameKeyDown}
+          placeholder={hasSelection ? "File name" : "No selection"}
+          spellcheck={false}
+          value={fileName}
+        />
+        {hasSelection ? <span className={styles.name_ext}>{extension}</span> : null}
+      </div>
     );
-  };
 
-  const dotState = savedStatus ? "saved" : selectedNodes.length > 0 ? "ready" : "idle";
-  const exportButtonLabel = isMini ? "Export" : isMultiOutput ? "Export .zip" : "Export .webp";
+  const exportButton = (compact: boolean) => (
+    <button
+      className={compact ? `${styles.export_btn} ${styles.export_btn_compact}` : styles.export_btn}
+      disabled={isExportButtonDisabled}
+      onClick={clickExport}
+      type="button"
+    >
+      {inProgress ? (
+        <span className={styles.spinner} />
+      ) : (
+        <>
+          <span>{compact ? "Export" : isMultiOutput ? "Export ZIP" : "Export WebP"}</span>
+          {!compact ? <kbd className={styles.kbd}>↵</kbd> : null}
+        </>
+      )}
+    </button>
+  );
+
+  const statusLine = exportError ? (
+    <div className={`${styles.status_line} ${styles.status_error}`}>{exportError}</div>
+  ) : savedStatus ? (
+    <div className={`${styles.status_line} ${styles.status_saved}`} title={savedStatus}>
+      {savedStatus}
+    </div>
+  ) : showExportWarning ? (
+    <div className={`${styles.status_line} ${styles.status_warn}`}>Large export — Figma may pause briefly.</div>
+  ) : null;
 
   if (isMini) {
     return (
       <div className={styles.plugin_shell} ref={shellRef}>
         <div className={styles.mini_row}>
-          <span className={styles.status_dot} data-state={dotState} title={savedStatus ?? selectionHeaderLabel} />
-          <div className={styles.mini_input}>{renderNameOrMulti()}</div>
-          <div className={styles.mini_btn}>
-            <Button loading={inProgress} disabled={isExportButtonDisabled} onClick={() => clickExport()}>
-              {exportButtonLabel}
-            </Button>
-          </div>
-          <div className={styles.mini_expand} title="Restore preview and options">
-            <IconButton onClick={() => setIsMini(false)}>
-              <IconExpand24 />
-            </IconButton>
-          </div>
+          <span
+            className={styles.status_dot}
+            data-state={savedStatus ? "saved" : hasSelection ? "ready" : "idle"}
+            title={savedStatus ?? selectionMeta}
+          />
+          <div className={styles.mini_input}>{nameField(true)}</div>
+          {exportButton(true)}
+          <button
+            className={styles.icon_btn}
+            onClick={() => setIsMini(false)}
+            title="Expand"
+            type="button"
+            aria-label="Expand"
+          >
+            <IconGrow />
+          </button>
         </div>
-        {savedStatus ? <div className={styles.mini_status}>{savedStatus}</div> : null}
-        {exportError ? <div className={styles.inline_error}>{exportError}</div> : null}
+        {statusLine ? <div className={styles.mini_status}>{statusLine}</div> : null}
       </div>
     );
   }
 
   return (
     <div className={styles.plugin_shell} ref={shellRef}>
-      <div className={styles.header_bar}>
-        <div className={styles.header_status}>
-          <span className={styles.status_dot} data-state={dotState} />
-          <span
-            className={savedStatus ? styles.header_saved : styles.header_meta}
-            title={savedStatus ?? selectionHeaderLabel}
+      <header className={styles.header}>
+        <div className={styles.brand}>
+          <span className={styles.brand_mark} />
+          <span>WebP Snap</span>
+        </div>
+        <button
+          className={styles.icon_btn}
+          onClick={() => setIsMini(true)}
+          title="Mini mode"
+          type="button"
+          aria-label="Mini mode"
+        >
+          <IconShrink />
+        </button>
+      </header>
+
+      <main className={styles.body}>
+        <div className={styles.asset}>
+          <div className={styles.thumb}>
+            {previewUrl ? <img alt="" src={previewUrl} className={styles.thumb_image} /> : <IconImage />}
+            {selectedNodes.length > 1 ? <span className={styles.thumb_badge}>{selectedNodes.length}</span> : null}
+          </div>
+          <div className={styles.asset_info}>
+            {nameField(false)}
+            <span className={styles.asset_meta}>{selectionMeta}</span>
+          </div>
+        </div>
+
+        <div className={styles.presets} role="radiogroup" aria-label="Quality">
+          {PRESETS.map((preset) => (
+            <button
+              key={preset.value}
+              aria-checked={activePreset === preset.value}
+              className={styles.preset}
+              data-active={activePreset === preset.value}
+              onClick={() => applyPreset(preset.value)}
+              role="radio"
+              type="button"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        <p className={styles.preset_hint}>{presetHint}</p>
+
+        {exportButton(false)}
+        {statusLine}
+      </main>
+
+      <button
+        aria-expanded={isAdvanced}
+        className={styles.options_toggle}
+        onClick={() => setIsAdvanced((prev) => !prev)}
+        type="button"
+      >
+        <span className={styles.options_label}>
+          <IconChevron open={isAdvanced} />
+          Options
+        </span>
+        <span className={styles.options_summary}>{optionsSummary}</span>
+      </button>
+
+      {isAdvanced ? (
+        <div className={styles.options_body}>
+          <Field
+            label="Quality"
+            action={<span className={styles.field_value}>{exportLossless ? "Lossless" : `${exportQuality}%`}</span>}
           >
-            {savedStatus ?? selectionHeaderLabel}
-          </span>
-        </div>
-        <div className={styles.toggle_wrap} title="Shrink to a one-line window">
-          <Toggle onValueChange={setIsMini} value={isMini}>
-            <Text>Mini</Text>
-          </Toggle>
-        </div>
-      </div>
+            <QualitySlider
+              disabled={exportLossless}
+              maximum={100}
+              minimum={10}
+              onChange={(value) => setExportQuality(value)}
+              step={1}
+              value={exportQuality}
+            />
+          </Field>
 
-      <div className={styles.main_row}>
-        <div className={styles.thumb_wrap}>
-          {previewUrl ? (
-            <img alt="" src={previewUrl} className={styles.thumb_image} />
-          ) : (
-            <div className={styles.thumb_empty}>
-              <IconFrame24 />
+          <Field
+            label="Scale"
+            action={
+              <button
+                className={styles.icon_btn}
+                aria-label="Add scale"
+                title="Add scale"
+                type="button"
+                onClick={() =>
+                  setExportScales((prev) => {
+                    const maxScale = Math.max(...Array.from(prev), 0);
+                    return new Set([...prev, maxScale + 1]);
+                  })
+                }
+              >
+                <IconPlus />
+              </button>
+            }
+          >
+            <div className={styles.row}>
+              {Array.from(exportScales).map((scale, index) => (
+                <ScaleExport
+                  key={`${index}_${scale}`}
+                  canRemove={exportScales.size > 1}
+                  defaultValue={scale}
+                  structure={exportStructure}
+                  onClickRemove={() => {
+                    if (exportScales.size <= 1) return;
+                    setExportScales((prev) => {
+                      const newScales = new Set(prev);
+                      newScales.delete(scale);
+                      return newScales;
+                    });
+                  }}
+                  onValueChange={(v) => {
+                    if (exportScales.has(v)) return false;
+                    setExportScales((prev) => {
+                      const newScales = Array.from(prev);
+                      newScales[index] = v;
+                      return new Set(newScales);
+                    });
+                    return true;
+                  }}
+                />
+              ))}
             </div>
-          )}
-          {selectedNodes.length > 1 ? <span className={styles.thumb_badge}>{selectedNodes.length}</span> : null}
-        </div>
-        <div className={styles.controls_col}>
-          {renderNameOrMulti()}
-          <Button fullWidth loading={inProgress} disabled={isExportButtonDisabled} onClick={() => clickExport()}>
-            {exportButtonLabel}
-          </Button>
-        </div>
-      </div>
+          </Field>
 
-      {showExportWarning ? (
-        <div className={styles.notice_wrap}>
-          <Banner icon={<IconWarningSmall24 />} variant="warning">
-            Large export — Figma may pause briefly.
-          </Banner>
+          <Field label="Folders">
+            <div className={styles.segmented}>
+              {STRUCTURES.map((s) => (
+                <button
+                  key={s.value}
+                  className={styles.segment}
+                  data-active={exportStructure === s.value}
+                  onClick={() => setExportStructure(s.value)}
+                  type="button"
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </Field>
         </div>
       ) : null}
-
-      {exportError ? <div className={styles.inline_error}>{exportError}</div> : null}
-
-      <>
-        <button
-          aria-expanded={isAdvanced}
-          className={styles.advanced_toggle}
-          onClick={() => setIsAdvanced((prev) => !prev)}
-          type="button"
-        >
-          <span className={styles.advanced_label}>
-            {isAdvanced ? <IconChevronDown16 /> : <IconChevronRight16 />}
-            <span>Advanced</span>
-          </span>
-          <span className={styles.advanced_hint}>{advancedHint}</span>
-        </button>
-
-        {isAdvanced ? (
-          <div className={styles.advanced_body}>
-            <Section
-              action={
-                activePreset !== "web" ? (
-                  <button className={styles.reset_btn} onClick={() => applyPreset("web")} type="button">
-                    Reset 85%
-                  </button>
-                ) : null
-              }
-              heading="Quality"
-            >
-              <div className={styles.structure}>
-                <SegmentedControl
-                  onValueChange={(value) => applyPreset(value as QualityPreset)}
-                  value={activePreset ?? ""}
-                  options={presetOptions}
-                />
-              </div>
-              <div className={exportLossless ? `${styles.quality} ${styles.quality_disabled}` : styles.quality}>
-                <div className={styles.quality_slider}>
-                  <QualitySlider
-                    disabled={exportLossless}
-                    maximum={100}
-                    minimum={10}
-                    onChange={(value) => setExportQuality(value)}
-                    step={1}
-                    value={exportQuality}
-                  />
-                </div>
-                <div className={styles.quality_input}>
-                  <TextboxNumeric
-                    disabled={exportLossless}
-                    integer
-                    maximum={100}
-                    minimum={1}
-                    onNumericValueInput={(value) => {
-                      if (value !== null) {
-                        setExportQuality(Math.min(100, Math.max(10, value)));
-                      }
-                    }}
-                    suffix="%"
-                    validateOnBlur={(value) => (value === null ? DEFAULT_QUALITY : Math.min(100, Math.max(10, value)))}
-                    value={`${exportQuality}%`}
-                  />
-                </div>
-              </div>
-              <Text>
-                <span className={styles.quality_note}>
-                  {exportLossless
-                    ? "Exact pixels. Biggest files; use for crisp hero art or source assets."
-                    : exportQuality >= 95
-                      ? "Near-perfect detail for hero banners and large imagery."
-                      : "Smallest files that still look clean on the web."}
-                </span>
-              </Text>
-            </Section>
-
-            <Divider />
-
-            <Section
-              action={
-                <IconButton
-                  onClick={() =>
-                    setExportScales((prev) => {
-                      const maxScale = Math.max(...Array.from(prev), 0);
-                      return new Set([...prev, maxScale + 1]);
-                    })
-                  }
-                >
-                  <IconPlus24 />
-                </IconButton>
-              }
-              heading="Resolution"
-            >
-              <div className={styles.row}>
-                {Array.from(exportScales).map((scale, index) => (
-                  <ScaleExport
-                    key={`${index}_${scale}`}
-                    canRemove={exportScales.size > 1}
-                    defaultValue={scale}
-                    structure={exportStructure}
-                    onClickRemove={() => {
-                      if (exportScales.size <= 1) return;
-                      setExportScales((prev) => {
-                        const newScales = new Set(prev);
-                        newScales.delete(scale);
-                        return newScales;
-                      });
-                    }}
-                    onValueChange={(v) => {
-                      if (exportScales.has(v)) return false;
-                      setExportScales((prev) => {
-                        const newScales = Array.from(prev);
-                        newScales[index] = v;
-                        return new Set(newScales);
-                      });
-                      return true;
-                    }}
-                  />
-                ))}
-              </div>
-            </Section>
-
-            <Divider />
-
-            <Section heading="Folder Structure">
-              <div className={styles.structure}>
-                <SegmentedControl
-                  onValueChange={(value) => setExportStructure(value as Settings["exportStructure"])}
-                  value={exportStructure}
-                  options={folderStructureOptions}
-                />
-              </div>
-            </Section>
-          </div>
-        ) : null}
-      </>
     </div>
   );
 }
@@ -579,18 +591,20 @@ interface QualitySliderProps {
   onChange: (value: number) => void;
 }
 
+const THUMB = 12;
+
 /**
- * Percentage-driven range slider that stays visually aligned across dynamic window resizes.
+ * Thin range slider whose fill always ends at the thumb's centre.
  */
 const QualitySlider = ({ disabled = false, minimum, maximum, step, value, onChange }: QualitySliderProps) => {
   const clamped = Math.min(maximum, Math.max(minimum, value));
   const ratio = (clamped - minimum) / (maximum - minimum);
   const percent = ratio * 100;
-  const fillWidth = `calc(${percent}% + ${8 - ratio * 8}px)`;
-  const thumbLeft = `calc(${percent}% - ${ratio * 16}px)`;
+  const thumbLeft = `calc(${percent}% - ${ratio * THUMB}px)`;
+  const fillWidth = `calc(${percent}% - ${ratio * THUMB}px + ${THUMB / 2}px)`;
 
   return (
-    <label className={styles.slider_root}>
+    <label className={styles.slider_root} data-disabled={disabled}>
       <input
         type="range"
         disabled={disabled}
@@ -612,24 +626,20 @@ const QualitySlider = ({ disabled = false, minimum, maximum, step, value, onChan
   );
 };
 
-interface SectionProps {
-  heading: string;
+interface FieldProps {
+  label: string;
   action?: ComponentChildren;
   children: ComponentChildren;
 }
 
-const Section = ({ heading, action, children }: SectionProps) => {
-  return (
-    <div className={styles.section_block}>
-      <div className={styles.column}>
-        <Text>
-          <Bold>{heading}</Bold>
-        </Text>
-        {action}
-      </div>
-      {children}
+const Field = ({ label, action, children }: FieldProps) => (
+  <div className={styles.field}>
+    <div className={styles.field_head}>
+      <span className={styles.field_label}>{label}</span>
+      {action}
     </div>
-  );
-};
+    {children}
+  </div>
+);
 
 export default render(Preview);
