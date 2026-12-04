@@ -2,12 +2,15 @@
 import { emit, on, showUI } from "@create-figma-plugin/utilities";
 import { DEFAULT_QUALITY, RenderedImageScale, Settings, SETTINGS_VERSION, WindowSize } from "./types";
 import {
+  PreviewSizeRequest,
+  PreviewSizeResult,
   RenderErrorHandler,
   RenderRequestHandler,
   RenderResultHandler,
   Resize,
   SaveSettings,
   SelectionChanged,
+  SelectionDirty,
   UiReady,
 } from "./events";
 
@@ -23,6 +26,9 @@ function exportSize(type: "SCALE" | "HEIGHT", value: number): ExportSettings {
 }
 
 let selectedNodeIds = new Map<string, number>();
+let nodeChangeTimer: ReturnType<typeof setTimeout> | undefined;
+
+const MAX_PREVIEW_PIXEL_COUNT = 2_500_000;
 
 /**
  * Exports selection previews and metadata to the plugin UI.
@@ -77,6 +83,30 @@ export default function () {
     });
   });
 
+  on<PreviewSizeRequest>("PREVIEW_SIZE_REQUEST", (nodeId: string, scale: RenderedImageScale) => {
+    const selection = figma.currentPage.selection;
+    if (selection.length !== 1 || selection[0].id !== nodeId || scale <= 0) {
+      return;
+    }
+    const node = selection[0];
+    const estimatedPixels = Math.round(node.width * scale) * Math.round(node.height * scale);
+    if (estimatedPixels > MAX_PREVIEW_PIXEL_COUNT) {
+      return;
+    }
+
+    void node
+      .exportAsync(exportSize("SCALE", scale))
+      .then((image) => {
+        const current = figma.currentPage.selection;
+        if (current.length === 1 && current[0].id === nodeId) {
+          emit<PreviewSizeResult>("PREVIEW_SIZE_RESULT", nodeId, scale, image);
+        }
+      })
+      .catch((reason: unknown) => {
+        console.warn("Failed to render preview size PNG", reason);
+      });
+  });
+
   on<RenderRequestHandler>("RENDER_REQUEST", (scales: RenderedImageScale[]) => {
     const selection = figma.currentPage.selection;
     if (selection.length === 0) {
@@ -116,9 +146,61 @@ export default function () {
   });
 
   figma.on("selectionchange", () => {
+    if (nodeChangeTimer) {
+      clearTimeout(nodeChangeTimer);
+      nodeChangeTimer = undefined;
+    }
     void syncSelection().catch((reason: unknown) => {
       console.error("Error while syncing selection", reason);
     });
+  });
+
+  const isSelectionAffected = (event: NodeChangeEvent): boolean => {
+    const selection = figma.currentPage.selection;
+    if (selection.length === 0) return false;
+    const selectedIds = new Set(selection.map((node) => node.id));
+    const changedIds = new Set<string>();
+
+    for (const change of event.nodeChanges) {
+      if (change.type === "DELETE" || change.node.removed) {
+        return true;
+      }
+      changedIds.add(change.node.id);
+      let current: BaseNode | null = change.node;
+      while (current) {
+        if (selectedIds.has(current.id)) return true;
+        current = current.parent;
+      }
+    }
+
+    for (const node of selection) {
+      let ancestor: BaseNode | null = node.parent;
+      while (ancestor) {
+        if (changedIds.has(ancestor.id)) return true;
+        ancestor = ancestor.parent;
+      }
+    }
+    return false;
+  };
+
+  const handleNodeChange = (event: NodeChangeEvent) => {
+    if (!isSelectionAffected(event)) return;
+    emit<SelectionDirty>("SELECTION_DIRTY");
+    if (nodeChangeTimer) clearTimeout(nodeChangeTimer);
+    nodeChangeTimer = setTimeout(() => {
+      nodeChangeTimer = undefined;
+      void syncSelection().catch((reason: unknown) => {
+        console.error("Error while refreshing modified selection", reason);
+      });
+    }, 350);
+  };
+
+  let observedPage = figma.currentPage;
+  observedPage.on("nodechange", handleNodeChange);
+  figma.on("currentpagechange", () => {
+    observedPage.off("nodechange", handleNodeChange);
+    observedPage = figma.currentPage;
+    observedPage.on("nodechange", handleNodeChange);
   });
 
   // eslint-disable-next-line @typescript-eslint/no-floating-promises
@@ -137,9 +219,9 @@ export default function () {
         : saved.selectedExportScalesV2?.length
           ? saved.selectedExportScalesV2
           : [1],
-      pluginWindowSize: { w: 320, h: 158 },
+      pluginWindowSize: { w: 360, h: 174 },
     };
 
-    showUI({ width: 320, height: 158 }, { ...resolvedSettings });
+    showUI({ width: 360, height: 174 }, { ...resolvedSettings });
   });
 }

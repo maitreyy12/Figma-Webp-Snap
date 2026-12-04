@@ -36,3 +36,18 @@ export interface RenderErrorHandler extends EventHandler {
   name: "RENDER_ERROR";
   handler: (message: string) => void;
 }
+
+export interface PreviewSizeRequest extends EventHandler {
+  name: "PREVIEW_SIZE_REQUEST";
+  handler: (nodeId: string, scale: RenderedImageScale) => void;
+}
+
+export interface PreviewSizeResult extends EventHandler {
+  name: "PREVIEW_SIZE_RESULT";
+  handler: (nodeId: string, scale: RenderedImageScale, image: Uint8Array) => void;
+}
+
+export interface SelectionDirty extends EventHandler {
+  name: "SELECTION_DIRTY";
+  handler: () => void;
+}

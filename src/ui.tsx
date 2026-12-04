@@ -1,26 +1,38 @@
 /* Modified from WebP-Generator-Figma (Copyright 2022 Tobias Schwerdtfeger, Apache-2.0) for WebP Snap. */
-import { render } from "@create-figma-plugin/ui";
-import { ComponentChildren, h } from "preact";
-import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { emit, on } from "@create-figma-plugin/utilities";
 import {
-  DEFAULT_QUALITY,
-  HIGH_QUALITY,
-  RenderedImage,
-  RenderedImageScale,
-  SelectedNode,
-  Settings,
-  SETTINGS_VERSION,
-} from "./types";
+  Banner,
+  Bold,
+  Button,
+  Divider,
+  IconButton,
+  IconChevronDown16,
+  IconChevronRight16,
+  IconFrame24,
+  IconPlus24,
+  IconWarningSmall24,
+  render,
+  SegmentedControl,
+  SegmentedControlOption,
+  Text,
+  TextboxNumeric,
+  Toggle,
+} from "@create-figma-plugin/ui";
+import { ComponentChildren, h } from "preact";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { emit, on } from "@create-figma-plugin/utilities";
+import { DEFAULT_QUALITY, RenderedImage, RenderedImageScale, SelectedNode, Settings, SETTINGS_VERSION } from "./types";
 import JSZip from "jszip";
 import styles from "./styles.css";
 import {
+  PreviewSizeRequest,
+  PreviewSizeResult,
   RenderErrorHandler,
   RenderRequestHandler,
   RenderResultHandler,
   Resize,
   SaveSettings,
   SelectionChanged,
+  SelectionDirty,
   UiReady,
 } from "./events";
 import {
@@ -35,25 +47,18 @@ import { ScaleExport } from "./scaleExport";
 import { encodePngToWebp } from "./webpEncoder";
 
 const MaxPixelSize = 2e6;
-const STANDARD_WINDOW_WIDTH = 300;
-const MINI_WINDOW_WIDTH = 248;
+const MAX_PREVIEW_PIXEL_COUNT = 2_500_000;
+const STANDARD_WINDOW_WIDTH = 360;
+const MINI_WINDOW_WIDTH = 340;
 const MAX_WINDOW_HEIGHT = 560;
-const MIN_WINDOW_HEIGHT = 44;
+const MIN_WINDOW_HEIGHT = 76;
 
-type QualityPreset = "web" | "high" | "lossless";
-
-const PRESETS: { value: QualityPreset; label: string; sub: string; hint: string }[] = [
-  { value: "web", label: "Web", sub: "85%", hint: "Smallest files that still look clean" },
-  { value: "high", label: "High", sub: "95%", hint: "Near-perfect detail for hero banners" },
-  { value: "lossless", label: "Lossless", sub: "Exact", hint: "Pixel-perfect · largest files" },
-];
-
-const STRUCTURES: { value: Settings["exportStructure"]; label: string }[] = [
-  { value: "flat", label: "Flat" },
-  { value: "web", label: "Web" },
-  { value: "android", label: "Android" },
-  { value: "ios", label: "iOS" },
-];
+const STRUCTURE_LABELS: Record<Settings["exportStructure"], string> = {
+  flat: "Flat",
+  web: "Web",
+  android: "Android",
+  ios: "iOS",
+};
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -104,50 +109,6 @@ function downloadFile(data: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/* ---------- Minimal inline icons (16px, 1.5 stroke) ---------- */
-
-const Svg = ({ children }: { children: ComponentChildren }) => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    {children}
-  </svg>
-);
-const IconShrink = () => (
-  <Svg>
-    <path d="M3 9.5h3.5V13M13 6.5H9.5V3M6.5 9.5 2.5 13.5M9.5 6.5l4-4" />
-  </Svg>
-);
-const IconGrow = () => (
-  <Svg>
-    <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
-  </Svg>
-);
-const IconChevron = ({ open }: { open: boolean }) => (
-  <Svg>
-    <path d={open ? "m4.5 6.5 3.5 3.5 3.5-3.5" : "m6.5 4.5 3.5 3.5-3.5 3.5"} />
-  </Svg>
-);
-const IconPlus = () => (
-  <Svg>
-    <path d="M8 3.5v9M3.5 8h9" />
-  </Svg>
-);
-const IconImage = () => (
-  <Svg>
-    <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
-    <path d="m2.5 11 3-3 2.5 2.5 2-2 3.5 3.5" />
-  </Svg>
-);
-
 function Preview(settings: Settings) {
   const [exportStructure, setExportStructure] = useState<Settings["exportStructure"]>(settings.exportStructure);
   const [exportScales, setExportScales] = useState(new Set(settings.selectedExportScalesV2));
@@ -157,7 +118,14 @@ function Preview(settings: Settings) {
   const [isAdvanced, setIsAdvanced] = useState(false);
 
   const shellRef = useRef<HTMLDivElement>(null);
+  const nameInputRef = useRef<HTMLTextAreaElement>(null);
   const pendingExportNameRef = useRef<string>("");
+  const lastAutoFileNameRef = useRef<string>("");
+  const lastSelectionIdsRef = useRef<string>("");
+  const isDirtyRef = useRef<boolean>(false);
+  const renderedPngRef = useRef<{ key: string; data: Uint8Array } | null>(null);
+  const previewBlobRef = useRef<{ key: string; blob: Blob } | null>(null);
+  const activeWebpKeyRef = useRef<string>("");
 
   useEffect(() => {
     emit<SaveSettings>("SAVE_SETTINGS", {
@@ -176,6 +144,9 @@ function Preview(settings: Settings) {
   const [fileName, setFileName] = useState("");
   const [selectedNodes, setSelectedNodes] = useState<SelectedNode[]>([]);
   const [previewImages, setPreviewImages] = useState<Uint8Array[]>([]);
+  const [selectionRevision, setSelectionRevision] = useState(0);
+  const [estimatedSize, setEstimatedSize] = useState<number | null>(null);
+  const [isEstimatingSize, setIsEstimatingSize] = useState(false);
   const [inProgress, setInProgress] = useState(false);
 
   const previewUrl = useMemo(() => {
@@ -191,7 +162,7 @@ function Preview(settings: Settings) {
 
   useEffect(() => {
     if (!savedStatus) return;
-    const timer = setTimeout(() => setSavedStatus(null), 3200);
+    const timer = setTimeout(() => setSavedStatus(null), 2600);
     return () => clearTimeout(timer);
   }, [savedStatus]);
 
@@ -216,6 +187,94 @@ function Preview(settings: Settings) {
     return () => observer.disconnect();
   }, [isMini, isAdvanced]);
 
+  // Auto-grow filename textarea up to 3 lines (2 lines in Mini) so long frame names stay readable.
+  useLayoutEffect(() => {
+    const input = nameInputRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    const maxHeight = isMini ? 46 : 64;
+    const nextHeight = Math.min(maxHeight, Math.max(28, input.scrollHeight));
+    input.style.height = `${nextHeight}px`;
+  }, [fileName, isMini, selectedNodes.length]);
+
+  const singleNode = selectedNodes.length === 1 ? selectedNodes[0] : null;
+  const singleScale = exportScales.size === 1 ? Array.from(exportScales)[0] : null;
+  const canEstimateSize = useMemo(() => {
+    if (!singleNode || singleScale === null) return false;
+    const pixels = Math.round(singleNode.width * singleScale) * Math.round(singleNode.height * singleScale);
+    return pixels > 0 && pixels <= MAX_PREVIEW_PIXEL_COUNT;
+  }, [singleNode, singleScale]);
+
+  const pngCacheKey = singleNode && singleScale !== null ? `${singleNode.id}:${singleScale}:${selectionRevision}` : "";
+  const webpCacheKey = pngCacheKey ? `${pngCacheKey}:${exportQuality}:${exportLossless}` : "";
+  activeWebpKeyRef.current = webpCacheKey;
+
+  const encodePreviewForSize = useCallback(
+    (pngBytes: Uint8Array, targetWebpKey: string, quality: number, lossless: boolean) => {
+      setIsEstimatingSize(true);
+      void encodePngToWebp(pngBytes, quality, lossless)
+        .then((blob) => {
+          if (activeWebpKeyRef.current !== targetWebpKey || isDirtyRef.current) return;
+          previewBlobRef.current = { key: targetWebpKey, blob };
+          setEstimatedSize(blob.size);
+        })
+        .catch(() => {
+          if (activeWebpKeyRef.current === targetWebpKey) {
+            previewBlobRef.current = null;
+            setEstimatedSize(null);
+          }
+        })
+        .finally(() => {
+          if (activeWebpKeyRef.current === targetWebpKey) {
+            setIsEstimatingSize(false);
+          }
+        });
+    },
+    [],
+  );
+
+  // Trigger or re-compute live file size preview when selection, scale, quality, or lossless changes.
+  useEffect(() => {
+    if (!canEstimateSize || !singleNode || singleScale === null || !pngCacheKey || !webpCacheKey) {
+      previewBlobRef.current = null;
+      setEstimatedSize(null);
+      setIsEstimatingSize(false);
+      return;
+    }
+
+    if (previewBlobRef.current?.key === webpCacheKey && !isDirtyRef.current) {
+      setEstimatedSize(previewBlobRef.current.blob.size);
+      setIsEstimatingSize(false);
+      return;
+    }
+
+    previewBlobRef.current = null;
+    setIsEstimatingSize(true);
+
+    if (renderedPngRef.current?.key === pngCacheKey) {
+      const cachedPng = renderedPngRef.current.data;
+      const timer = setTimeout(() => {
+        encodePreviewForSize(cachedPng, webpCacheKey, exportQuality, exportLossless);
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+
+    setEstimatedSize(null);
+    const timer = setTimeout(() => {
+      emit<PreviewSizeRequest>("PREVIEW_SIZE_REQUEST", singleNode.id, singleScale);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [
+    canEstimateSize,
+    singleNode,
+    singleScale,
+    pngCacheKey,
+    webpCacheKey,
+    exportQuality,
+    exportLossless,
+    encodePreviewForSize,
+  ]);
+
   const hasSelectedScales = exportScales.size > 0;
   const hasValidFileName = selectedNodes.length !== 1 || fileName.trim().length > 0;
   const isExportButtonDisabled = selectedNodes.length === 0 || !hasValidFileName || inProgress || !hasSelectedScales;
@@ -224,17 +283,51 @@ function Preview(settings: Settings) {
     const deleteSelectionChangedHandler = on<SelectionChanged>(
       "SELECTION_CHANGED",
       function (totalPixelSize: number, nodes: SelectedNode[], nextPreviewImages: Uint8Array[]) {
+        isDirtyRef.current = false;
+        renderedPngRef.current = null;
+        previewBlobRef.current = null;
         setExportError(null);
         setSavedStatus(null);
+        setEstimatedSize(null);
         setShowExportWarning(totalPixelSize * exportScales.size > MaxPixelSize);
         setSelectedNodes(nodes);
+        setSelectionRevision((prev) => prev + 1);
+
+        const nextIds = nodes.map((n) => n.id).join(",");
+        const idsChanged = nextIds !== lastSelectionIdsRef.current;
+        lastSelectionIdsRef.current = nextIds;
+
         if (nodes.length === 0) {
           setPreviewImages([]);
           setFileName("");
+          lastAutoFileNameRef.current = "";
         } else {
           setPreviewImages(nextPreviewImages);
-          setFileName(sanitizeFileName(nodes[0].name));
+          const nextAutoName = sanitizeFileName(nodes[0].name);
+          if (idsChanged || fileName === lastAutoFileNameRef.current) {
+            setFileName(nextAutoName);
+          }
+          lastAutoFileNameRef.current = nextAutoName;
         }
+      },
+    );
+
+    const deleteSelectionDirtyHandler = on<SelectionDirty>("SELECTION_DIRTY", () => {
+      isDirtyRef.current = true;
+      renderedPngRef.current = null;
+      previewBlobRef.current = null;
+      setEstimatedSize(null);
+      setIsEstimatingSize(canEstimateSize);
+    });
+
+    const deletePreviewSizeResultHandler = on<PreviewSizeResult>(
+      "PREVIEW_SIZE_RESULT",
+      (nodeId: string, scale: RenderedImageScale, image: Uint8Array) => {
+        if (singleNode?.id !== nodeId || singleScale !== scale || isDirtyRef.current) {
+          return;
+        }
+        renderedPngRef.current = { key: pngCacheKey, data: image };
+        encodePreviewForSize(image, webpCacheKey, exportQuality, exportLossless);
       },
     );
 
@@ -294,6 +387,8 @@ function Preview(settings: Settings) {
 
     return () => {
       deleteSelectionChangedHandler();
+      deleteSelectionDirtyHandler();
+      deletePreviewSizeResultHandler();
       deleteRenderResultHandler();
       deleteRenderErrorHandler();
     };
@@ -301,273 +396,305 @@ function Preview(settings: Settings) {
 
   const clickExport = useCallback(() => {
     if (isExportButtonDisabled) return;
-    pendingExportNameRef.current = fileName.trim();
+    const trimmedName = fileName.trim();
+    pendingExportNameRef.current = trimmedName;
     setExportError(null);
     setSavedStatus(null);
+
+    const isMulti = selectedNodes.length > 1 || exportScales.size > 1;
+    if (
+      !isMulti &&
+      !isDirtyRef.current &&
+      previewBlobRef.current?.key === activeWebpKeyRef.current &&
+      previewBlobRef.current
+    ) {
+      const outputName = ensureFileExtension(sanitizeFileName(trimmedName), ".webp");
+      const blob = previewBlobRef.current.blob;
+      downloadFile(blob, outputName);
+      setSavedStatus(`Saved ${outputName} · ${formatBytes(blob.size)}`);
+      return;
+    }
+
     setInProgress(true);
     const exp = Array.from(exportScales.values());
     emit<RenderRequestHandler>("RENDER_REQUEST", exp);
-  }, [exportScales, fileName, isExportButtonDisabled]);
+  }, [exportScales, fileName, isExportButtonDisabled, selectedNodes.length]);
 
-  const handleFileNameKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Enter" && !event.isComposing && !isExportButtonDisabled) {
+  const handleFileNameInput = (event: h.JSX.TargetedEvent<HTMLTextAreaElement, Event>) => {
+    const cleaned = event.currentTarget.value.replace(/[\r\n]+/g, " ");
+    setFileName(cleaned);
+  };
+
+  const handleFileNameKeyDown = (event: h.JSX.TargetedKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.isComposing) {
       event.preventDefault();
-      clickExport();
+      if (!isExportButtonDisabled) {
+        clickExport();
+      }
     }
   };
 
-  const singleScale = exportScales.size === 1 ? Array.from(exportScales)[0] : null;
   const scaleSummary = singleScale !== null ? `${singleScale}x` : `${exportScales.size} scales`;
   const isMultiOutput = selectedNodes.length > 1 || exportScales.size > 1;
+  const qualityLabel = exportLossless ? "Lossless" : `${exportQuality}%`;
 
-  const selectionMeta = (() => {
-    if (selectedNodes.length === 0) return "Select a frame or layer";
+  const selectionHeaderLabel = (() => {
+    if (selectedNodes.length === 0) return "Select a layer";
     if (selectedNodes.length === 1) {
       const node = selectedNodes[0];
       const scaleFactor = singleScale ?? 1;
       const w = Math.round(node.width * scaleFactor);
       const h = Math.round(node.height * scaleFactor);
-      return singleScale !== null ? `${w} × ${h} px` : `${node.width} × ${node.height} · ${scaleSummary}`;
+      const dims = singleScale !== null ? `${w} × ${h} px` : `${node.width} × ${node.height} · ${scaleSummary}`;
+      return isMini ? `${dims} · ${qualityLabel}` : dims;
     }
-    return `${selectedNodes.length} layers · ${scaleSummary}`;
+    return isMini ? `${selectedNodes.length} layers · ${qualityLabel}` : `${selectedNodes.length} layers · ZIP`;
   })();
 
-  const activePreset: QualityPreset | null = exportLossless
-    ? "lossless"
-    : exportQuality === DEFAULT_QUALITY
-      ? "web"
-      : exportQuality === HIGH_QUALITY
-        ? "high"
-        : null;
-
-  const applyPreset = (preset: QualityPreset) => {
-    if (preset === "lossless") {
-      setExportLossless(true);
-      return;
-    }
-    setExportLossless(false);
-    setExportQuality(preset === "web" ? DEFAULT_QUALITY : HIGH_QUALITY);
-  };
-
-  const qualityLabel = exportLossless ? "Lossless" : `${exportQuality}%`;
-  const presetHint = activePreset
-    ? PRESETS.find((p) => p.value === activePreset)?.hint
-    : `Custom quality · ${exportQuality}%`;
-  const optionsSummary =
+  const advancedHint =
     exportStructure === "flat"
       ? `${qualityLabel} · ${scaleSummary}`
-      : `${qualityLabel} · ${scaleSummary} · ${STRUCTURES.find((s) => s.value === exportStructure)?.label}`;
+      : `${qualityLabel} · ${scaleSummary} · ${STRUCTURE_LABELS[exportStructure]}`;
 
-  const extension = isMultiOutput ? ".zip" : ".webp";
-  const hasSelection = selectedNodes.length > 0;
+  const folderStructureOptions: SegmentedControlOption[] = [
+    { children: "Flat", value: "flat" },
+    { children: "Web", value: "web" },
+    { children: "Android", value: "android" },
+    { children: "iOS", value: "ios" },
+  ];
 
-  const nameField = (compact: boolean) =>
-    selectedNodes.length > 1 ? (
-      <div className={styles.name_static}>{selectedNodes.length} layers</div>
-    ) : (
-      <div className={compact ? `${styles.name_field} ${styles.name_field_compact}` : styles.name_field}>
-        <input
-          className={styles.name_input}
-          disabled={!hasSelection}
-          onInput={(event) => setFileName(event.currentTarget.value)}
-          onKeyDown={handleFileNameKeyDown}
-          placeholder={hasSelection ? "File name" : "No selection"}
-          spellcheck={false}
-          value={fileName}
-        />
-        {hasSelection ? <span className={styles.name_ext}>{extension}</span> : null}
-      </div>
-    );
-
-  const exportButton = (compact: boolean) => (
-    <button
-      className={compact ? `${styles.export_btn} ${styles.export_btn_compact}` : styles.export_btn}
-      disabled={isExportButtonDisabled}
-      onClick={clickExport}
-      type="button"
-    >
-      {inProgress ? (
-        <span className={styles.spinner} />
-      ) : (
-        <span>{compact ? "Export" : isMultiOutput ? "Export ZIP" : "Export WebP"}</span>
-      )}
-    </button>
-  );
-
-  const statusLine = exportError ? (
-    <div className={`${styles.status_line} ${styles.status_error}`}>{exportError}</div>
-  ) : savedStatus ? (
-    <div className={`${styles.status_line} ${styles.status_saved}`} title={savedStatus}>
-      {savedStatus}
-    </div>
-  ) : showExportWarning ? (
-    <div className={`${styles.status_line} ${styles.status_warn}`}>Large export — Figma may pause briefly.</div>
-  ) : null;
-
-  if (isMini) {
+  const renderNameOrMulti = () => {
+    if (selectedNodes.length > 1) {
+      return <div className={styles.multi_pill}>{selectedNodes.length} layers · exports as .zip</div>;
+    }
     return (
-      <div className={styles.plugin_shell} ref={shellRef}>
-        <div className={styles.mini_row}>
-          <span
-            className={styles.status_dot}
-            data-state={savedStatus ? "saved" : hasSelection ? "ready" : "idle"}
-            title={savedStatus ?? selectionMeta}
-          />
-          <div className={styles.mini_input}>{nameField(true)}</div>
-          {exportButton(true)}
-          <button
-            className={styles.icon_btn}
-            onClick={() => setIsMini(false)}
-            title="Expand"
-            type="button"
-            aria-label="Expand"
-          >
-            <IconGrow />
-          </button>
-        </div>
-        {statusLine ? <div className={styles.mini_status}>{statusLine}</div> : null}
-      </div>
+      <textarea
+        ref={nameInputRef}
+        rows={1}
+        className={styles.name_textarea}
+        disabled={selectedNodes.length === 0}
+        onInput={handleFileNameInput}
+        onKeyDown={handleFileNameKeyDown}
+        placeholder={selectedNodes.length === 0 ? "Select a layer..." : "File name · Enter to export"}
+        spellcheck={false}
+        value={fileName}
+      />
     );
-  }
+  };
+
+  const dotState = savedStatus ? "saved" : selectedNodes.length > 0 ? "ready" : "idle";
+  const sizeSuffix =
+    !isMultiOutput && selectedNodes.length === 1
+      ? estimatedSize !== null
+        ? ` · ${formatBytes(estimatedSize)}`
+        : isEstimatingSize
+          ? " · …"
+          : ""
+      : "";
+  const exportButtonLabel = isMini
+    ? `Export${sizeSuffix}`
+    : isMultiOutput
+      ? "Export .zip"
+      : `Export .webp${sizeSuffix}`;
+
+  const actionHintText =
+    selectedNodes.length === 0
+      ? "Select any frame or layer to export"
+      : isMultiOutput
+        ? `Exports ${selectedNodes.length} × ${exportScales.size} as .zip`
+        : `${qualityLabel} · ${scaleSummary} · Enter to export`;
 
   return (
     <div className={styles.plugin_shell} ref={shellRef}>
-      <main className={styles.body}>
-        <div className={styles.asset}>
-          <div className={styles.thumb}>
-            {previewUrl ? <img alt="" src={previewUrl} className={styles.thumb_image} /> : <IconImage />}
-            {selectedNodes.length > 1 ? <span className={styles.thumb_badge}>{selectedNodes.length}</span> : null}
+      <div className={styles.header_bar}>
+        <div className={styles.header_status}>
+          <span className={styles.status_dot} data-state={dotState} />
+          <span
+            className={savedStatus ? styles.header_saved : styles.header_meta}
+            title={savedStatus ?? selectionHeaderLabel}
+          >
+            {savedStatus ?? selectionHeaderLabel}
+          </span>
+        </div>
+        <div
+          className={styles.toggle_wrap}
+          title={isMini ? "Restore preview and options" : "Shrink floating window temporarily"}
+        >
+          <Toggle onValueChange={setIsMini} value={isMini}>
+            <Text>Mini</Text>
+          </Toggle>
+        </div>
+      </div>
+
+      {isMini ? (
+        <div className={styles.mini_row}>
+          <div className={styles.mini_input}>{renderNameOrMulti()}</div>
+          <div className={styles.mini_btn}>
+            <Button loading={inProgress} disabled={isExportButtonDisabled} onClick={() => clickExport()}>
+              {exportButtonLabel}
+            </Button>
           </div>
-          <div className={styles.asset_info}>
-            {nameField(false)}
-            <span className={styles.asset_meta}>{selectionMeta}</span>
+        </div>
+      ) : (
+        <div className={styles.main_body}>
+          {renderNameOrMulti()}
+          <div className={styles.action_row}>
+            <div className={styles.thumb_wrap}>
+              {previewUrl ? (
+                <img alt="" src={previewUrl} className={styles.thumb_image} />
+              ) : (
+                <div className={styles.thumb_empty}>
+                  <IconFrame24 />
+                </div>
+              )}
+              {selectedNodes.length > 1 ? <span className={styles.thumb_badge}>{selectedNodes.length}</span> : null}
+            </div>
+            <div className={styles.action_col}>
+              <Button fullWidth loading={inProgress} disabled={isExportButtonDisabled} onClick={() => clickExport()}>
+                {exportButtonLabel}
+              </Button>
+              <span className={styles.action_hint}>{actionHintText}</span>
+            </div>
           </div>
+        </div>
+      )}
+
+      {showExportWarning ? (
+        <div className={styles.notice_wrap}>
+          <Banner icon={<IconWarningSmall24 />} variant="warning">
+            Large export — Figma may pause briefly.
+          </Banner>
+        </div>
+      ) : null}
+
+      {exportError ? <div className={styles.inline_error}>{exportError}</div> : null}
+
+      {!isMini ? (
+        <>
           <button
-            className={styles.icon_btn}
-            onClick={() => setIsMini(true)}
-            title="Mini mode"
+            aria-expanded={isAdvanced}
+            className={styles.advanced_toggle}
+            onClick={() => setIsAdvanced((prev) => !prev)}
             type="button"
-            aria-label="Mini mode"
           >
-            <IconShrink />
+            <span className={styles.advanced_label}>
+              {isAdvanced ? <IconChevronDown16 /> : <IconChevronRight16 />}
+              <span>Advanced</span>
+            </span>
+            <span className={styles.advanced_hint}>{advancedHint}</span>
           </button>
-        </div>
 
-        <div className={styles.presets} role="radiogroup" aria-label="Quality">
-          {PRESETS.map((preset) => (
-            <button
-              key={preset.value}
-              aria-checked={activePreset === preset.value}
-              className={styles.preset}
-              data-active={activePreset === preset.value}
-              onClick={() => applyPreset(preset.value)}
-              role="radio"
-              type="button"
-            >
-              <span className={styles.preset_label}>{preset.label}</span>
-              <span className={styles.preset_sub}>{preset.sub}</span>
-            </button>
-          ))}
-        </div>
-        <p className={styles.preset_hint}>{presetHint}</p>
-
-        {exportButton(false)}
-        {statusLine}
-      </main>
-
-      <button
-        aria-expanded={isAdvanced}
-        className={styles.options_toggle}
-        onClick={() => setIsAdvanced((prev) => !prev)}
-        type="button"
-      >
-        <span className={styles.options_label}>
-          <IconChevron open={isAdvanced} />
-          Options
-        </span>
-        <span className={styles.options_summary}>{optionsSummary}</span>
-      </button>
-
-      {isAdvanced ? (
-        <div className={styles.options_body}>
-          <Field
-            label="Quality"
-            action={<span className={styles.field_value}>{exportLossless ? "Lossless" : `${exportQuality}%`}</span>}
-          >
-            <QualitySlider
-              disabled={exportLossless}
-              maximum={100}
-              minimum={10}
-              onChange={(value) => setExportQuality(value)}
-              step={1}
-              value={exportQuality}
-            />
-          </Field>
-
-          <Field
-            label="Scale"
-            action={
-              <button
-                className={styles.icon_btn}
-                aria-label="Add scale"
-                title="Add scale"
-                type="button"
-                onClick={() =>
-                  setExportScales((prev) => {
-                    const maxScale = Math.max(...Array.from(prev), 0);
-                    return new Set([...prev, maxScale + 1]);
-                  })
+          {isAdvanced ? (
+            <div className={styles.advanced_body}>
+              <Section
+                action={
+                  !exportLossless && exportQuality !== DEFAULT_QUALITY ? (
+                    <button
+                      className={styles.reset_btn}
+                      onClick={() => setExportQuality(DEFAULT_QUALITY)}
+                      type="button"
+                    >
+                      Reset {DEFAULT_QUALITY}%
+                    </button>
+                  ) : null
                 }
+                heading="Quality"
               >
-                <IconPlus />
-              </button>
-            }
-          >
-            <div className={styles.row}>
-              {Array.from(exportScales).map((scale, index) => (
-                <ScaleExport
-                  key={`${index}_${scale}`}
-                  canRemove={exportScales.size > 1}
-                  defaultValue={scale}
-                  structure={exportStructure}
-                  onClickRemove={() => {
-                    if (exportScales.size <= 1) return;
-                    setExportScales((prev) => {
-                      const newScales = new Set(prev);
-                      newScales.delete(scale);
-                      return newScales;
-                    });
-                  }}
-                  onValueChange={(v) => {
-                    if (exportScales.has(v)) return false;
-                    setExportScales((prev) => {
-                      const newScales = Array.from(prev);
-                      newScales[index] = v;
-                      return new Set(newScales);
-                    });
-                    return true;
-                  }}
-                />
-              ))}
-            </div>
-          </Field>
+                <div className={exportLossless ? `${styles.quality} ${styles.quality_disabled}` : styles.quality}>
+                  <div className={styles.quality_slider}>
+                    <QualitySlider
+                      disabled={exportLossless}
+                      maximum={100}
+                      minimum={10}
+                      onChange={(value) => setExportQuality(value)}
+                      step={1}
+                      value={exportQuality}
+                    />
+                  </div>
+                  <div className={styles.quality_input}>
+                    <TextboxNumeric
+                      disabled={exportLossless}
+                      integer
+                      maximum={100}
+                      minimum={1}
+                      onNumericValueInput={(value) => {
+                        if (value !== null) {
+                          setExportQuality(Math.min(100, Math.max(10, value)));
+                        }
+                      }}
+                      suffix="%"
+                      validateOnBlur={(value) =>
+                        value === null ? DEFAULT_QUALITY : Math.min(100, Math.max(10, value))
+                      }
+                      value={`${exportQuality}%`}
+                    />
+                  </div>
+                </div>
+                <Toggle onValueChange={setExportLossless} value={exportLossless}>
+                  <Text>Lossless (exact pixels)</Text>
+                </Toggle>
+              </Section>
 
-          <Field label="Folders">
-            <div className={styles.segmented}>
-              {STRUCTURES.map((s) => (
-                <button
-                  key={s.value}
-                  className={styles.segment}
-                  data-active={exportStructure === s.value}
-                  onClick={() => setExportStructure(s.value)}
-                  type="button"
-                >
-                  {s.label}
-                </button>
-              ))}
+              <Divider />
+
+              <Section
+                action={
+                  <IconButton
+                    onClick={() =>
+                      setExportScales((prev) => {
+                        const maxScale = Math.max(...Array.from(prev), 0);
+                        return new Set([...prev, maxScale + 1]);
+                      })
+                    }
+                  >
+                    <IconPlus24 />
+                  </IconButton>
+                }
+                heading="Resolution"
+              >
+                <div className={styles.row}>
+                  {Array.from(exportScales).map((scale, index) => (
+                    <ScaleExport
+                      key={`${index}_${scale}`}
+                      canRemove={exportScales.size > 1}
+                      defaultValue={scale}
+                      structure={exportStructure}
+                      onClickRemove={() => {
+                        if (exportScales.size <= 1) return;
+                        setExportScales((prev) => {
+                          const newScales = new Set(prev);
+                          newScales.delete(scale);
+                          return newScales;
+                        });
+                      }}
+                      onValueChange={(v) => {
+                        if (exportScales.has(v)) return false;
+                        setExportScales((prev) => {
+                          const newScales = Array.from(prev);
+                          newScales[index] = v;
+                          return new Set(newScales);
+                        });
+                        return true;
+                      }}
+                    />
+                  ))}
+                </div>
+              </Section>
+
+              <Divider />
+
+              <Section heading="Folder Structure">
+                <div className={styles.structure}>
+                  <SegmentedControl
+                    onValueChange={(value) => setExportStructure(value as Settings["exportStructure"])}
+                    value={exportStructure}
+                    options={folderStructureOptions}
+                  />
+                </div>
+              </Section>
             </div>
-          </Field>
-        </div>
+          ) : null}
+        </>
       ) : null}
     </div>
   );
@@ -582,17 +709,15 @@ interface QualitySliderProps {
   onChange: (value: number) => void;
 }
 
-const THUMB = 12;
-
 /**
- * Thin range slider whose fill always ends at the thumb's centre.
+ * Percentage-driven range slider that stays visually aligned across dynamic window resizes.
  */
 const QualitySlider = ({ disabled = false, minimum, maximum, step, value, onChange }: QualitySliderProps) => {
   const clamped = Math.min(maximum, Math.max(minimum, value));
   const ratio = (clamped - minimum) / (maximum - minimum);
   const percent = ratio * 100;
-  const thumbLeft = `calc(${percent}% - ${ratio * THUMB}px)`;
-  const fillWidth = `calc(${percent}% - ${ratio * THUMB}px + ${THUMB / 2}px)`;
+  const fillWidth = `calc(${percent}% + ${8 - ratio * 8}px)`;
+  const thumbLeft = `calc(${percent}% - ${ratio * 16}px)`;
 
   return (
     <label className={styles.slider_root} data-disabled={disabled}>
@@ -617,20 +742,24 @@ const QualitySlider = ({ disabled = false, minimum, maximum, step, value, onChan
   );
 };
 
-interface FieldProps {
-  label: string;
+interface SectionProps {
+  heading: string;
   action?: ComponentChildren;
   children: ComponentChildren;
 }
 
-const Field = ({ label, action, children }: FieldProps) => (
-  <div className={styles.field}>
-    <div className={styles.field_head}>
-      <span className={styles.field_label}>{label}</span>
-      {action}
+const Section = ({ heading, action, children }: SectionProps) => {
+  return (
+    <div className={styles.section_block}>
+      <div className={styles.column}>
+        <Text>
+          <Bold>{heading}</Bold>
+        </Text>
+        {action}
+      </div>
+      {children}
     </div>
-    {children}
-  </div>
-);
+  );
+};
 
 export default render(Preview);

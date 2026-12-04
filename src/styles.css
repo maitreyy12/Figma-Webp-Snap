@@ -1,435 +1,30 @@
 /* Modified from WebP-Generator-Figma (Copyright 2022 Tobias Schwerdtfeger, Apache-2.0) for WebP Snap. */
-
-/* ---------- Palette: one fixed dark theme, independent of Figma's light/dark ---------- */
 .plugin_shell {
-  --ws-bg: #232325;
-  --ws-surface: #2c2c2f;
-  --ws-surface-2: #353538;
-  --ws-surface-3: #3e3e42;
-  --ws-line: #38383c;
-  --ws-line-strong: #4a4a4f;
-  --ws-text: #f5f5f6;
-  --ws-text-2: #b4b4ba;
-  --ws-text-3: #85858c;
-  --ws-accent: #3b82f6;
-  --ws-accent-hover: #2f74e6;
-  --ws-accent-soft: rgba(59, 130, 246, 0.16);
-  --ws-accent-line: rgba(59, 130, 246, 0.55);
-  --ws-accent-ink: #ffffff;
-  --ws-success: #4ade80;
-  --ws-danger: #f87171;
-  --ws-warn: #fbbf24;
-  --ws-radius: 8px;
-
-  /* Map Figma tokens so library inputs (scale autocomplete) match. */
-  --figma-color-bg: var(--ws-surface);
-  --figma-color-bg-secondary: var(--ws-surface-2);
-  --figma-color-bg-tertiary: var(--ws-surface-3);
-  --figma-color-bg-hover: var(--ws-surface-2);
-  --figma-color-bg-pressed: var(--ws-surface-3);
-  --figma-color-bg-selected: var(--ws-surface-3);
-  --figma-color-bg-selected-secondary: var(--ws-surface-3);
-  --figma-color-bg-brand: var(--ws-accent);
-  --figma-color-bg-brand-pressed: var(--ws-accent-hover);
-  --figma-color-bg-brand-tertiary: var(--ws-surface-3);
-  --figma-color-bg-disabled: var(--ws-surface-2);
-  --figma-color-bg-inverse: var(--ws-accent);
-  --figma-color-text: var(--ws-text);
-  --figma-color-text-secondary: var(--ws-text-2);
-  --figma-color-text-tertiary: var(--ws-text-3);
-  --figma-color-text-disabled: var(--ws-text-3);
-  --figma-color-text-ondisabled: var(--ws-text-3);
-  --figma-color-text-brand: var(--ws-text);
-  --figma-color-text-onbrand: var(--ws-accent-ink);
-  --figma-color-text-danger: var(--ws-danger);
-  --figma-color-border: var(--ws-line);
-  --figma-color-border-strong: var(--ws-line-strong);
-  --figma-color-border-selected: var(--ws-accent);
-  --figma-color-border-brand-strong: #6b6b73;
-  --figma-color-border-disabled: var(--ws-line);
-  --figma-color-icon: var(--ws-text);
-  --figma-color-icon-secondary: var(--ws-text-2);
-  --figma-color-icon-tertiary: var(--ws-text-3);
-  --figma-color-icon-disabled: var(--ws-text-3);
-  --figma-color-icon-brand: var(--ws-text);
-  --figma-color-icon-onbrand: var(--ws-accent-ink);
-  --figma-color-icon-warning: var(--ws-warn);
-
   display: flex;
   flex-direction: column;
   width: 100%;
   overflow: hidden;
-  background-color: var(--ws-bg);
-  color: var(--ws-text);
-  font-size: 11px;
-  letter-spacing: 0.005em;
-  -webkit-font-smoothing: antialiased;
+  background-color: var(--figma-color-bg);
 }
 
-:global(html),
-:global(body) {
-  background-color: #232325;
-}
-
-.plugin_shell button {
-  font: inherit;
-  color: inherit;
-  border: 0;
-  background: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-.plugin_shell button:focus-visible,
-.name_input:focus-visible {
-  outline: 1px solid var(--ws-accent);
-  outline-offset: 1px;
-}
-
-/* ---------- Icon button ---------- */
-.icon_btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: 6px;
-  color: var(--ws-text-2) !important;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.icon_btn:hover {
-  background-color: var(--ws-surface-2) !important;
-  color: var(--ws-text) !important;
-}
-
-/* ---------- Body ---------- */
-.body {
-  display: flex;
-  flex-direction: column;
-  padding: 16px 16px 16px;
-}
-
-.asset {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.thumb {
-  position: relative;
-  width: 52px;
-  height: 52px;
-  flex-shrink: 0;
+.header_bar {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border-radius: var(--ws-radius);
-  border: 1px solid var(--ws-line);
-  color: var(--ws-text-3);
-  background-color: var(--ws-surface);
-  background-image:
-    linear-gradient(45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.03) 75%),
-    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.03) 75%);
-  background-size: 10px 10px;
-  background-position:
-    0 0,
-    0 5px,
-    5px -5px,
-    -5px 0;
-  overflow: hidden;
-}
-
-.thumb_image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  padding: 4px;
-  box-sizing: border-box;
-}
-
-.asset .icon_btn {
-  margin: -2px -6px 0 0;
-}
-
-.thumb_badge {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  min-width: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background-color: var(--ws-accent);
-  color: var(--ws-accent-ink);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 16px;
-  text-align: center;
-}
-
-.asset_info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.asset_meta {
-  padding-left: 8px;
-  color: var(--ws-text-3);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ---------- Name field ---------- */
-.name_field {
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease;
-}
-
-.name_field:hover {
-  background-color: var(--ws-surface);
-}
-
-.name_field:focus-within {
-  background-color: var(--ws-surface);
-  border-color: var(--ws-accent-line);
-}
-
-.name_field_compact {
-  background-color: var(--ws-surface);
-  border-color: var(--ws-line);
-}
-
-.name_input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--ws-text);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  outline: none;
-}
-
-.name_input::placeholder {
-  color: var(--ws-text-3);
-}
-
-.name_input:disabled {
-  cursor: default;
-}
-
-.name_ext {
-  flex-shrink: 0;
-  color: var(--ws-text-3);
-  font-size: 12px;
-}
-
-.name_static {
-  height: 28px;
-  display: flex;
-  align-items: center;
-  padding: 0 8px;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-/* ---------- Presets ---------- */
-.presets {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.preset {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 8px 10px !important;
-  border-radius: var(--ws-radius);
-  background-color: var(--ws-surface) !important;
-  box-shadow: inset 0 0 0 1px var(--ws-line);
-  text-align: left;
-  transition:
-    background-color 120ms ease,
-    box-shadow 120ms ease;
-}
-
-.preset:hover {
-  background-color: var(--ws-surface-2) !important;
-}
-
-.preset[data-active="true"] {
-  background-color: var(--ws-accent-soft) !important;
-  box-shadow: inset 0 0 0 1px var(--ws-accent-line);
-}
-
-.preset_label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ws-text);
-}
-
-.preset_sub {
-  color: var(--ws-text-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.preset[data-active="true"] .preset_sub {
-  color: #93b9fb;
-}
-
-.segmented {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--ws-radius);
-  background-color: var(--ws-surface);
-  box-shadow: inset 0 0 0 1px var(--ws-line);
-}
-
-.segment {
-  height: 24px;
-  border-radius: 6px;
-  color: var(--ws-text-2) !important;
-  font-weight: 500;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.segment:hover {
-  color: var(--ws-text) !important;
-}
-
-.segment[data-active="true"] {
-  background-color: var(--ws-surface-3) !important;
-  color: var(--ws-text) !important;
-}
-
-.preset_hint {
-  margin: 10px 0 14px;
-  padding: 0 2px;
-  color: var(--ws-text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ---------- Export button ---------- */
-.export_btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 8px;
-  height: 36px;
-  border-radius: var(--ws-radius);
-  background-color: var(--ws-accent) !important;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.12) inset,
-    0 1px 2px rgba(0, 0, 0, 0.3);
-  color: var(--ws-accent-ink) !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  transition:
-    opacity 120ms ease,
-    transform 80ms ease;
-}
-
-.export_btn:hover:not(:disabled) {
-  background-color: var(--ws-accent-hover) !important;
-}
-
-.export_btn:active:not(:disabled) {
-  transform: scale(0.985);
-}
-
-.export_btn:disabled {
-  background-color: var(--ws-surface-2) !important;
-  color: var(--ws-text-3) !important;
-  cursor: default;
-}
-
-.export_btn_compact {
-  height: 28px;
-  padding: 0 12px !important;
-  flex-shrink: 0;
-  font-size: 11px !important;
-  border-radius: 6px;
-}
-
-.spinner {
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  border: 1.5px solid currentColor;
-  border-right-color: transparent;
-  animation: spin 700ms linear infinite;
-}
-
-.export_btn:disabled .spinner {
-  color: var(--ws-text-2);
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* ---------- Status ---------- */
-.status_line {
-  margin-top: 10px;
-  text-align: center;
-  white-space: nowrap;
+  min-height: 32px;
+  padding: 6px 12px;
+  background-color: var(--figma-color-bg);
+  border-bottom: 1px solid var(--figma-color-border);
   overflow: hidden;
-  text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
-  animation: fade 160ms ease;
 }
 
-.status_saved {
-  color: var(--ws-success);
-}
-
-.status_error {
-  color: var(--ws-danger);
-  white-space: normal;
-}
-
-.status_warn {
-  color: var(--ws-warn);
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-    transform: translateY(-2px);
-  }
+.header_status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
 }
 
 .status_dot {
@@ -437,30 +32,164 @@
   height: 6px;
   border-radius: 999px;
   flex-shrink: 0;
-  background-color: var(--ws-text-3);
-  transition: background-color 160ms ease;
+  background-color: var(--figma-color-icon-tertiary);
 }
 
 .status_dot[data-state="ready"] {
-  background-color: var(--ws-accent);
+  background-color: var(--figma-color-bg-brand);
 }
 
 .status_dot[data-state="saved"] {
-  background-color: var(--ws-success);
+  background-color: var(--figma-color-bg-success);
 }
 
-/* ---------- Mini ---------- */
-.mini_row {
+.header_meta {
+  font-size: var(--font-size-11);
+  color: var(--figma-color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.header_saved {
+  font-size: var(--font-size-11);
+  color: var(--figma-color-text-success);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.toggle_wrap {
+  flex-shrink: 0;
+}
+
+.main_body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.action_row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 6px 0 12px;
-  box-sizing: border-box;
+  gap: 10px;
 }
 
-.mini_row .status_dot {
-  margin-right: 2px;
+.thumb_wrap {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+.thumb_image {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: contain;
+  border: 1px solid var(--figma-color-border);
+  background-color: var(--figma-color-bg-secondary);
+  background-image:
+    linear-gradient(45deg, rgba(128, 128, 128, 0.1) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(128, 128, 128, 0.1) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(128, 128, 128, 0.1) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(128, 128, 128, 0.1) 75%);
+  background-size: 12px 12px;
+  background-position:
+    0 0,
+    0 6px,
+    6px -6px,
+    -6px 0;
+}
+
+.thumb_empty {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--figma-color-bg-secondary);
+  border: 1px dashed var(--figma-color-border);
+  color: var(--figma-color-icon-secondary);
+}
+
+.thumb_badge {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background-color: var(--figma-color-bg-brand);
+  color: var(--figma-color-text-onbrand);
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  line-height: 14px;
+}
+
+.action_col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.action_hint {
+  font-size: var(--font-size-11);
+  color: var(--figma-color-text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name_textarea {
+  width: 100%;
+  min-height: 28px;
+  max-height: 64px;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border-radius: var(--border-radius-2);
+  border: 1px solid var(--figma-color-border);
+  background-color: var(--figma-color-bg);
+  color: var(--figma-color-text);
+  font-family: inherit;
+  font-size: var(--font-size-11);
+  line-height: 16px;
+  resize: none;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.name_textarea::placeholder {
+  color: var(--figma-color-text-tertiary);
+}
+
+.name_textarea:hover:not(:disabled) {
+  border-color: var(--figma-color-border-strong);
+}
+
+.name_textarea:focus:not(:disabled) {
+  border-color: var(--figma-color-border-selected);
+  box-shadow: inset 0 0 0 1px var(--figma-color-border-selected);
+}
+
+.name_textarea:disabled {
+  background-color: var(--figma-color-bg-disabled);
+  color: var(--figma-color-text-disabled);
+  cursor: default;
+}
+
+.mini_row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px 10px;
 }
 
 .mini_input {
@@ -468,96 +197,130 @@
   min-width: 0;
 }
 
-.mini_status {
-  padding: 0 12px 10px;
+.mini_btn {
+  flex-shrink: 0;
 }
 
-.mini_status .status_line {
-  margin-top: 0;
-  text-align: left;
+.mini_btn button {
+  white-space: nowrap;
 }
 
-/* ---------- Options ---------- */
-.options_toggle {
+.multi_pill {
+  height: 28px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  height: 36px;
-  padding: 0 16px 0 10px !important;
-  border-top: 1px solid var(--ws-line) !important;
-  color: var(--ws-text-2) !important;
-  transition: color 120ms ease;
-}
-
-.options_toggle:hover {
-  color: var(--ws-text) !important;
-}
-
-.options_label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 500;
-}
-
-.options_summary {
-  color: var(--ws-text-3);
-  font-variant-numeric: tabular-nums;
+  padding: 0 8px;
+  border-radius: var(--border-radius-2);
+  background-color: var(--figma-color-bg-secondary);
+  border: 1px solid var(--figma-color-border);
+  color: var(--figma-color-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.options_body {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 4px 16px 18px;
-  max-height: 340px;
-  overflow-y: auto;
+.notice_wrap {
+  padding: 0 12px 10px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.inline_error {
+  padding: 0 12px 10px;
+  color: var(--figma-color-text-danger);
+  font-size: var(--font-size-11);
+  line-height: 14px;
 }
 
-.field_head {
+.advanced_toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 20px;
+  width: 100%;
+  padding: 7px 12px;
+  border-top: 1px solid var(--figma-color-border);
+  color: var(--figma-color-text);
+  cursor: pointer;
 }
 
-.field_label {
-  color: var(--ws-text-2);
-  font-weight: 500;
+.advanced_toggle:hover {
+  background-color: var(--figma-color-bg-hover);
 }
 
-.field_value {
-  color: var(--ws-text);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+.advanced_label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: var(--font-weight-bold);
 }
 
-/* Used by the scale rows (scaleExport.tsx). */
+.advanced_hint {
+  color: var(--figma-color-text-secondary);
+  font-size: var(--font-size-11);
+}
+
+.advanced_body {
+  border-top: 1px solid var(--figma-color-border);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.section_block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reset_btn {
+  font-size: var(--font-size-11);
+  color: var(--figma-color-text-brand);
+  cursor: pointer;
+}
+
+.reset_btn:hover {
+  text-decoration: underline;
+}
+
 .column {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--space-8);
 }
 
 .row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-8);
 }
 
-/* ---------- Slider ---------- */
+.structure label {
+  width: 100%;
+}
+
+.quality {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.quality_disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.quality_slider {
+  flex: 1;
+  min-width: 0;
+}
+
+.quality_input {
+  width: 60px;
+  flex-shrink: 0;
+}
+
 .slider_root {
   position: relative;
   display: block;
@@ -565,20 +328,14 @@
   height: 16px;
 }
 
-.slider_root[data-disabled="true"] {
-  opacity: 0.35;
-  pointer-events: none;
-}
-
 .slider_track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 6px;
-  height: 4px;
-  border-radius: 999px;
+  position: relative;
+  width: 100%;
+  height: 16px;
   overflow: hidden;
-  background-color: var(--ws-surface-3);
+  border: 1px solid var(--figma-color-border);
+  border-radius: 8px;
+  background-color: var(--figma-color-bg-secondary);
 }
 
 .slider_fill {
@@ -586,26 +343,20 @@
   top: 0;
   bottom: 0;
   left: 0;
-  background-color: var(--ws-accent);
+  background-color: var(--figma-color-bg-brand);
   pointer-events: none;
 }
 
 .slider_thumb {
   position: absolute;
-  top: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  background-color: #ffffff;
-  box-shadow:
-    0 0 0 2px var(--ws-accent),
-    0 1px 3px rgba(0, 0, 0, 0.4);
+  top: 0;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--figma-color-icon-onbrand);
+  border-radius: 8px;
+  background-color: var(--figma-color-bg-brand);
+  box-shadow: var(--box-shadow-range-slider);
   pointer-events: none;
-  transition: transform 100ms ease;
-}
-
-.slider_root:hover .slider_thumb {
-  transform: scale(1.15);
 }
 
 .slider_native {
@@ -620,6 +371,5 @@
 }
 
 .slider_native:focus-visible ~ .slider_thumb {
-  outline: 1px solid var(--ws-accent);
-  outline-offset: 2px;
+  outline: 1px solid var(--figma-color-border-selected);
 }
