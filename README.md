@@ -2,16 +2,16 @@
 
 ![WebP Snap Cover](figma/cover.png)
 
-A minimalist, dark-friendly Figma plugin to export any selected layer(s) directly to `.webp` with zero clutter.
+A free, lightweight Figma plugin that exports selected frames and layers as compressed `.webp` files, entirely offline.
 
 ## Features
 
-- **Instant `Enter` Export:** Edit a layer's filename and press `Enter` to download `.webp` immediately.
-- **Mini Mode:** Flip the **Mini** toggle on top to shrink the floating window into a slim single-row bar while you work.
-- **Small Preview + Output Dimensions:** Compact `68×68` transparency checkerboard preview with live pixel dimensions (`width × height px`).
-- **100% Quality & `1x` by Default:** Preserves original layer names and casing out of the box.
-- **Advanced Panel (Collapsed by Default):** Expand **Advanced** whenever you want to adjust Quality (`10–100%`), Resolution scales (`1x`, `2x`, etc.), or Folder Structure (`Flat`, `Web`, `Android`, `iOS`).
-- **Batch ZIP Export:** Selecting multiple layers or multiple scales automatically bundles them cleanly as a `.zip`.
+- **Four quality presets:** Lossless (exact pixels), High (default), Medium and Low.
+- **One or many:** Export a single layer from its row, or everything at once, as separate files or one ZIP.
+- **Light by design:** Nothing is converted until you export; the saved file size is shown afterwards.
+- **Full and mini views:** Shrink to a one-line bar and keep it open while you work.
+- **Scale:** `1x`, `2x` or `3x`.
+- **Shortcuts (click the plugin window first):** `←` `→` change the quality, `Enter` exports, `M` toggles the mini view.
 
 ## Local Development Setup
 
@@ -38,4 +38,4 @@ Then in **Figma Desktop**:
 Licensed under the [Apache License 2.0](LICENSE).
 
 - Original work: `Copyright 2022 Tobias Schwerdtfeger` — [WebP-Generator-Figma](https://github.com/tobias-schwerdtfeger/WebP-Generator-Figma)
-- Modified files in this derivative work (`WebP Snap`): `package.json`, `manifest.json`, `README.md`, `src/events.ts`, `src/main.ts`, `src/scaleExport.tsx`, `src/styles.css`, `src/styles.css.d.ts`, `src/types.ts`, `src/ui.tsx`, `src/utils.ts` (each modified source file carries an Apache-2.0 Section 4(b) modification notice).
+- Modified files in this derivative work (`WebP Snap`): `package.json`, `manifest.json`, `README.md`, `src/events.ts`, `src/main.ts`, `src/styles.css`, `src/styles.css.d.ts`, `src/types.ts`, `src/ui.tsx`, `src/utils.ts` (each modified source file carries an Apache-2.0 Section 4(b) modification notice).

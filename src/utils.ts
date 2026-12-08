@@ -1,91 +1,31 @@
 /* Modified from WebP-Generator-Figma (Copyright 2022 Tobias Schwerdtfeger, Apache-2.0) for WebP Snap. */
-import { RenderedImageScale } from "./types";
-
-export function fileNameAndroid(scale: RenderedImageScale, name: string): string | undefined {
-  let suffix;
-  switch (scale) {
-    case 1:
-      suffix = "mdpi";
-      break;
-    case 1.5:
-      suffix = "hdpi";
-      break;
-    case 2:
-      suffix = "xhdpi";
-      break;
-    case 3:
-      suffix = "xxhdpi";
-      break;
-    case 4:
-      suffix = "xxxhdpi";
-      break;
-    default:
-      return undefined;
-  }
-  return `drawable-${suffix}/${name}`;
-}
-
-export function fileNameWeb(scale: RenderedImageScale, name: string, replacement: string): string {
-  let suffix;
-  switch (scale) {
-    case 1:
-      suffix = "1x";
-      break;
-    case 1.5:
-      suffix = "1_5x";
-      break;
-    case 2:
-      suffix = "2x";
-      break;
-    case 3:
-      suffix = "3x";
-      break;
-    case 4:
-      suffix = "4x";
-      break;
-    default:
-      suffix = `${scale.toString().replace(".", "_")}x`;
-      break;
-  }
-  return `${name}/${name}${replacement}${suffix}`;
-}
-
-export function fileNameFlat(scale: RenderedImageScale, name: string, replacement: string): string {
-  const scaleStr = scale.toString().replace(".", "_");
-  return `${name}${replacement}${scaleStr}x`;
-}
-
-export function fileNameIos(scale: RenderedImageScale, name: string): string | undefined {
-  let suffix;
-  switch (scale) {
-    case 1:
-      suffix = "";
-      break;
-    case 2:
-      suffix = "@2x";
-      break;
-    case 3:
-      suffix = "@3x";
-      break;
-    default:
-      return undefined;
-  }
-  return `${name}/${name}${suffix}`;
-}
 
 /**
- * Preserves the layer's original name/casing while keeping zip entry paths safe.
+ * Keeps the layer's name and casing, replacing only characters that file systems reject.
  */
 export function sanitizeFileName(name: string): string {
-  return name.trim().replace(/^\/+/, "").slice(0, 200);
+  const cleaned = name
+    .replace(/[\\/:*?"<>|\r\n\t]+/g, "-")
+    .replace(/\.webp$/i, "")
+    .trim()
+    .slice(0, 150);
+  return cleaned.length > 0 ? cleaned : "export";
 }
 
 /**
- * Ensures the exported filename ends with the requested extension (e.g. `.webp` or `.zip`).
+ * Returns `name`, or `name (2)`, `name (3)`... if it was already handed out.
  */
-export function ensureFileExtension(name: string, extension: string): string {
-  const trimmed = name.trim();
-  const baseName = trimmed.length > 0 ? trimmed : "export";
-  const normalizedExt = extension.startsWith(".") ? extension : `.${extension}`;
-  return baseName.toLowerCase().endsWith(normalizedExt.toLowerCase()) ? baseName : `${baseName}${normalizedExt}`;
+export function uniqueName(name: string, used: Set<string>): string {
+  let candidate = name;
+  for (let index = 2; used.has(candidate.toLowerCase()); index += 1) {
+    candidate = `${name} (${index})`;
+  }
+  used.add(candidate.toLowerCase());
+  return candidate;
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

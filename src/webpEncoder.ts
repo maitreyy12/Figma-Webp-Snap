@@ -1,52 +1,27 @@
-import webpEncoderFactory, { type EncodeOptions, type WebPModule } from "@jsquash/webp/codec/enc/webp_enc.js";
-import webpEncWasm from "@jsquash/webp/codec/enc/webp_enc.wasm";
+import type { EncodeOptions, WebPModule } from "@jsquash/webp/codec/enc/webp_enc.js";
+import webpEncoderFactory from "@jsquash/webp/codec/enc/webp_enc_simd.js";
+import webpEncWasm from "@jsquash/webp/codec/enc/webp_enc_simd.wasm";
 import { defaultOptions } from "@jsquash/webp/meta.js";
 import { initEmscriptenModule } from "@jsquash/webp/utils.js";
 import * as UPNG from "upng-js";
+import { Preset, PRESETS } from "./types";
 
-const SMALL_UI_PIXEL_THRESHOLD = 262_144; // 512 x 512 px
-const LARGE_LOSSLESS_PIXEL_THRESHOLD = 4_000_000; // ~2000 x 2000 px
-
-/**
- * Lossless VP8L: max effort for normal frames, a faster effort for huge hero canvases.
- */
-function losslessPreset(pixelCount: number): Partial<EncodeOptions> {
-  return pixelCount <= LARGE_LOSSLESS_PIXEL_THRESHOLD
-    ? { lossless: 1, quality: 100, method: 6, exact: 0 }
-    : { lossless: 1, quality: 75, method: 4, exact: 0 };
-}
-
-/**
- * Lossy VP8 tuned for design exports: best-effort method, strong alpha filtering,
- * and sharp YUV only where it is visible (high quality), since it costs bytes.
- */
-function lossyPreset(quality: number): Partial<EncodeOptions> {
-  return {
-    lossless: 0,
-    quality,
-    method: 6,
-    sns_strength: 50,
-    filter_strength: 60,
-    autofilter: 0,
-    alpha_compression: 1,
-    alpha_filtering: 2,
-    alpha_quality: quality >= 95 ? 100 : 90,
-    use_sharp_yuv: quality >= 90 ? 1 : 0,
-    exact: 0,
-  };
-}
+/** Flat icons and UI pieces up to this size are often smaller as lossless than as lossy. */
+const SMALL_IMAGE_PIXELS = 262_144; // 512 x 512 px
+const MAX_WEBP_SIDE = 16_383;
+/** Above this, lossless uses its fastest mode so the window is not frozen for long. */
+const LARGE_IMAGE_PIXELS = 4_000_000;
+// Low effort on purpose: still pixel-exact, far quicker on photos, and only slightly larger.
+const LOSSLESS_OPTIONS: Partial<EncodeOptions> = { lossless: 1, quality: 30, method: 1, exact: 0 };
+const FAST_LOSSLESS_OPTIONS: Partial<EncodeOptions> = { lossless: 1, quality: 20, method: 0, exact: 0 };
 
 let encoderPromise: Promise<WebPModule> | null = null;
 
-/**
- * Lazily compiles and caches the bundled libwebp WASM module for offline encoding.
- */
-async function getWebpEncoder(): Promise<WebPModule> {
+/** Lazily compiles the bundled libwebp; only lossless (and old browsers) need it. */
+function getWasmEncoder(): Promise<WebPModule> {
   encoderPromise ??= (async () => {
     const wasmModule = await WebAssembly.compile(new Uint8Array(webpEncWasm));
-    return await initEmscriptenModule(webpEncoderFactory, wasmModule, {
-      locateFile: (path: string) => path,
-    });
+    return await initEmscriptenModule(webpEncoderFactory, wasmModule, { locateFile: (path: string) => path });
   })().catch((reason: unknown) => {
     encoderPromise = null;
     throw reason;
@@ -54,71 +29,57 @@ async function getWebpEncoder(): Promise<WebPModule> {
   return encoderPromise;
 }
 
-function decodePngToRgba(pngData: Uint8Array): { width: number; height: number; rgba: Uint8Array<ArrayBuffer> } {
-  try {
-    const buffer = new Uint8Array(pngData).buffer;
-    const decoded = UPNG.decode(buffer);
-    const frames = UPNG.toRGBA8(decoded);
-    if (!frames.length || decoded.width <= 0 || decoded.height <= 0) {
-      throw new Error("Couldn't decode rendered PNG image");
-    }
-    return {
-      width: decoded.width,
-      height: decoded.height,
-      rgba: new Uint8Array(frames[0]),
-    };
-  } catch (reason: unknown) {
-    throw reason instanceof Error ? reason : new Error(String(reason));
-  }
+async function encodeWithWasm(png: Uint8Array, options: Partial<EncodeOptions>): Promise<Blob> {
+  const encoder = await getWasmEncoder();
+  // Let the spinner paint before the synchronous work starts.
+  await new Promise<void>((resolve) => setTimeout(resolve, 16));
+
+  // Decode in JS rather than through a canvas, which would round semi-transparent colours.
+  const decoded = UPNG.decode(new Uint8Array(png).buffer);
+  const rgba = new Uint8Array(UPNG.toRGBA8(decoded)[0]);
+  const result = encoder.encode(rgba, decoded.width, decoded.height, { ...defaultOptions, ...options });
+  if (!result) throw new Error("Couldn't encode this image.");
+  return new Blob([new Uint8Array(result)], { type: "image/webp" });
 }
 
-function encodeRgba(
-  encoder: WebPModule,
-  rgba: Uint8Array<ArrayBuffer>,
-  width: number,
-  height: number,
-  overrides: Partial<EncodeOptions>,
-): Uint8Array<ArrayBuffer> {
-  const result = encoder.encode(rgba, width, height, {
-    ...defaultOptions,
-    ...overrides,
-  });
-  if (!result) {
-    throw new Error("Couldn't encode WebP image");
-  }
-  // Copy bytes out of Emscripten's WASM heap before constructing a Blob.
-  return new Uint8Array(result);
+/** The browser's own encoder: native speed. Returns null where WebP isn't supported. */
+async function encodeWithCanvas(png: Uint8Array, quality: number): Promise<Blob | null> {
+  const bitmap = await createImageBitmap(new Blob([new Uint8Array(png)], { type: "image/png" }));
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  // A CPU canvas avoids copying the pixels back from the GPU before encoding.
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context?.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  if (!context) return null;
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", quality / 100));
+  return blob?.type === "image/webp" ? blob : null;
+}
+
+function pngDimensions(png: Uint8Array): { width: number; height: number } {
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  return { width: view.getUint32(16), height: view.getUint32(20) };
 }
 
 /**
- * Encodes Figma-rendered PNG bytes into an optimized WebP Blob via bundled libwebp.
+ * Converts a Figma-rendered PNG into WebP using the chosen preset.
  */
-export async function encodePngToWebp(pngData: Uint8Array, qualityPercent: number, lossless = false): Promise<Blob> {
-  const clampedQuality = Math.min(100, Math.max(10, Math.round(qualityPercent)));
-  const { width, height, rgba } = decodePngToRgba(pngData);
-  const pixelCount = width * height;
-  const encoder = await getWebpEncoder();
-
-  // Yield a macrotask so the UI spinner repaints cleanly before synchronous WASM work.
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
-
-  if (lossless) {
-    const bytes = encodeRgba(encoder, rgba, width, height, losslessPreset(pixelCount));
-    return new Blob([bytes], { type: "image/webp" });
+export async function encodeWebp(png: Uint8Array, preset: Preset): Promise<Blob> {
+  const { width, height } = pngDimensions(png);
+  if (width > MAX_WEBP_SIDE || height > MAX_WEBP_SIDE) {
+    throw new Error(`WebP allows at most ${MAX_WEBP_SIDE}px per side. Use a smaller scale.`);
   }
 
-  const lossyBytes = encodeRgba(encoder, rgba, width, height, lossyPreset(clampedQuality));
-
-  // Flat UI graphics (icons, text, solid shapes) often compress smaller as pixel-exact VP8L
-  // than as lossy VP8, so try it when it is cheap or when lossy did poorly.
-  const shouldCompareLossless = lossyBytes.byteLength >= pngData.byteLength || pixelCount <= SMALL_UI_PIXEL_THRESHOLD;
-
-  if (shouldCompareLossless) {
-    const losslessBytes = encodeRgba(encoder, rgba, width, height, losslessPreset(pixelCount));
-    if (losslessBytes.byteLength < lossyBytes.byteLength) {
-      return new Blob([losslessBytes], { type: "image/webp" });
-    }
+  const quality = PRESETS.find((p) => p.id === preset)?.quality ?? null;
+  if (quality === null) {
+    return encodeWithWasm(png, width * height > LARGE_IMAGE_PIXELS ? FAST_LOSSLESS_OPTIONS : LOSSLESS_OPTIONS);
   }
 
-  return new Blob([lossyBytes], { type: "image/webp" });
+  const lossy =
+    (await encodeWithCanvas(png, quality)) ?? (await encodeWithWasm(png, { lossless: 0, quality, method: 4 }));
+
+  if (width * height > SMALL_IMAGE_PIXELS) return lossy;
+  const lossless = await encodeWithWasm(png, LOSSLESS_OPTIONS);
+  return lossless.size < lossy.size ? lossless : lossy;
 }
