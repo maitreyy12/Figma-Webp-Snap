@@ -13,18 +13,20 @@ A free, lightweight Figma plugin that exports selected frames and layers as comp
 - **Scale:** `1x`, `2x` or `3x`.
 - **Shortcuts (click the plugin window first):** `←` `→` change the quality, `Enter` exports, `M` toggles the mini view.
 
-## Local Development Setup
+## Local Setup
+
+Prebuilt `build/main.js` and `build/ui.js` are committed in this repository, so teammates can import the plugin immediately without installing Node.js:
+
+1. Open **Figma Desktop** and open any design file.
+2. Go to **Plugins → Development → Import plugin from manifest...**
+3. Select `manifest.json` from this repository.
+
+If you edit files in `src/`, rebuild the bundle before reloading in Figma:
 
 ```bash
 npm install
 npm run build
 ```
-
-Then in **Figma Desktop**:
-
-1. Open any design file.
-2. Go to **Plugins → Development → Import plugin from manifest...**
-3. Select `manifest.json` from this repository.
 
 > **Note on the `</>` icon:** Local Figma development plugins always display Figma's `</>` placeholder icon because `manifest.json` does not accept a local icon file. When publishing the plugin in Figma (`•••` → **Publish**), upload `figma/icon.png` (`128×128`) and `figma/cover.png` (`1920×1080`).
 
